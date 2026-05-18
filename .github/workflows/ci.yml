@@ -20,8 +20,12 @@ concurrency:
 
 jobs:
   web:
-    name: Web (fmt / typecheck / build / test+coverage)
+    name: Web / ${{ matrix.task }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [fmt, typecheck, build, test]
     steps:
       - uses: actions/checkout@v4
 
@@ -34,22 +38,26 @@ jobs:
         run: vp install --frozen-lockfile
 
       - name: Format check (oxfmt)
+        if: matrix.task == 'fmt'
         run: vp fmt --check web
 
       - name: Typecheck (tsc --noEmit)
+        if: matrix.task == 'typecheck'
         working-directory: web
         run: vp run typecheck
 
       - name: Build (vp build)
+        if: matrix.task == 'build'
         working-directory: web
         run: vp build
 
       - name: Test with coverage (vitest)
+        if: matrix.task == 'test'
         working-directory: web
         run: vp test --coverage --passWithNoTests
 
       - name: Upload coverage artifact
-        if: always()
+        if: always() && matrix.task == 'test'
         uses: actions/upload-artifact@v4
         with:
           name: web-coverage
@@ -58,8 +66,12 @@ jobs:
           retention-days: 14
 
   backend:
-    name: Backend (fmt / typecheck / build / test+coverage)
+    name: Backend / ${{ matrix.task }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [fmt, typecheck, build, test]
     steps:
       - uses: actions/checkout@v4
 
@@ -72,22 +84,26 @@ jobs:
         run: vp install --frozen-lockfile
 
       - name: Format check (oxfmt)
+        if: matrix.task == 'fmt'
         run: vp fmt --check backend
 
       - name: Typecheck (tsc --noEmit)
+        if: matrix.task == 'typecheck'
         working-directory: backend
         run: vp run typecheck
 
       - name: Build (vp build)
+        if: matrix.task == 'build'
         working-directory: backend
         run: vp build
 
       - name: Test with coverage (vitest)
+        if: matrix.task == 'test'
         working-directory: backend
         run: vp test --coverage --passWithNoTests
 
       - name: Upload coverage artifact
-        if: always()
+        if: always() && matrix.task == 'test'
         uses: actions/upload-artifact@v4
         with:
           name: backend-coverage

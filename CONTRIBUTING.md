@@ -14,12 +14,12 @@
 [探索] → [Red] → [Green] → [Refactoring]
 ```
 
-| Phase           | やること                                                     | やってはいけないこと                                  |
-| --------------- | ------------------------------------------------------------ | ----------------------------------------------------- |
-| **探索**        | 既存コード・契約 (`contracts/`) を読む。型と入出力を把握する | いきなり実装を書く                                    |
-| **Red**         | 失敗するテストを 1 つ書く。期待する振る舞いを明確化する      | 1 つの PR で大量のテストを先出しする (反復が遅くなる) |
-| **Green**       | テストが通る**最小限**の実装を書く                           | テストの想定外の機能まで盛り込む                      |
-| **Refactoring** | テストを緑のまま、設計と命名を整える                         | 振る舞いを変える (それは別サイクル)                   |
+| Phase           | やること                                                              | やってはいけないこと                                  |
+| --------------- | --------------------------------------------------------------------- | ----------------------------------------------------- |
+| **探索**        | 既存コード・契約 (`packages/contracts/`) を読む。型と入出力を把握する | いきなり実装を書く                                    |
+| **Red**         | 失敗するテストを 1 つ書く。期待する振る舞いを明確化する               | 1 つの PR で大量のテストを先出しする (反復が遅くなる) |
+| **Green**       | テストが通る**最小限**の実装を書く                                    | テストの想定外の機能まで盛り込む                      |
+| **Refactoring** | テストを緑のまま、設計と命名を整える                                  | 振る舞いを変える (それは別サイクル)                   |
 
 ### サイクルが回らないときの戒律
 
@@ -35,14 +35,14 @@ KPI やカバレッジ目標がチケット側で指定された場合、**達�
 
 ## 各層でのテスト粒度
 
-| 層            | フレームワーク                               | 主に書くテスト                                         | 例                                                                    |
-| ------------- | -------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------- |
-| `contracts/`  | Vitest (`vp test`)                           | Zod スキーマの境界値、Drizzle 派生型の整合             | `HealthResponseSchema.safeParse(...)` が想定通り通る/落ちる           |
-| `backend/`    | Vitest + Hono `app.request()`                | ルートのリクエスト→レスポンス契約、DB 経由のシナリオ   | `app.request('/health')` が `HealthResponseSchema` で parse できる    |
-| `web/`        | Vitest + Testing Library + Vue/React Testing | コンポーネントの振る舞い、フォーム検証、ストア状態遷移 | フォーム送信時に `@unframe/contracts/api` の Zod がエラーを正しく表示 |
-| `mr/` (Unity) | Unity Test Framework                         | C# 側のロジック (`PlayMode`/`EditMode`)                | マニフェストパース、座標変換                                          |
+| 層                    | フレームワーク                               | 主に書くテスト                                         | 例                                                                    |
+| --------------------- | -------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------- |
+| `packages/contracts/` | Vitest (`vp test`)                           | Zod スキーマの境界値、Drizzle 派生型の整合             | `HealthResponseSchema.safeParse(...)` が想定通り通る/落ちる           |
+| `apps/backend/`       | Vitest + Hono `app.request()`                | ルートのリクエスト→レスポンス契約、DB 経由のシナリオ   | `app.request('/health')` が `HealthResponseSchema` で parse できる    |
+| `apps/web/`           | Vitest + Testing Library + Vue/React Testing | コンポーネントの振る舞い、フォーム検証、ストア状態遷移 | フォーム送信時に `@unframe/contracts/api` の Zod がエラーを正しく表示 |
+| `apps/mr/` (Unity)    | Unity Test Framework                         | C# 側のロジック (`PlayMode`/`EditMode`)                | マニフェストパース、座標変換                                          |
 
-**契約 (`contracts/`) のスキーマを変えたら、必ず最初にテストを書き換える。** スキーマは backend / web 双方を同時に縛るため、テストファーストで影響範囲を見える化することが死活的に重要です。
+**契約 (`packages/contracts/`) のスキーマを変えたら、必ず最初にテストを書き換える。** スキーマは backend / web 双方を同時に縛るため、テストファーストで影響範囲を見える化することが死活的に重要です。
 
 ---
 
@@ -51,7 +51,7 @@ KPI やカバレッジ目標がチケット側で指定された場合、**達�
 ```bash
 just bootstrap   # mise install + vp env off + vp install
 just db-up       # ローカル Postgres を docker で起動
-just db-migrate  # backend/drizzle/ のマイグレーションを適用
+just db-migrate  # apps/backend/drizzle/ のマイグレーションを適用
 ```
 
 詳細は [`README.md`](./README.md) を参照。
@@ -72,7 +72,7 @@ just db-migrate  # backend/drizzle/ のマイグレーションを適用
 | DB マイグレーション生成                  | `just db-generate`          |
 | DB マイグレーション適用                  | `just db-migrate`           |
 | Drizzle Studio                           | `just db-studio`            |
-| ライブラリビルド (`contracts/`)          | `just pack`                 |
+| ライブラリビルド (`packages/contracts/`) | `just pack`                 |
 
 ---
 
@@ -106,10 +106,10 @@ just db-migrate  # backend/drizzle/ のマイグレーションを適用
 
 | scope       | 対象                                                                  |
 | ----------- | --------------------------------------------------------------------- |
-| `web`       | `web/` 配下                                                           |
-| `backend`   | `backend/` 配下                                                       |
-| `contracts` | `contracts/` 配下                                                     |
-| `mr`        | `mr/` 配下 (Unity)                                                    |
+| `web`       | `apps/web/` 配下                                                      |
+| `backend`   | `apps/backend/` 配下                                                  |
+| `contracts` | `packages/contracts/` 配下                                            |
+| `mr`        | `apps/mr/` 配下 (Unity)                                               |
 | `docs`      | `docs/` 配下                                                          |
 | `tools`     | `tools/` 配下 (notion-sync 等)                                        |
 | `repo`      | リポジトリ全体 (`.gitignore` / `justfile` / `pnpm-workspace.yaml` 等) |
@@ -177,7 +177,7 @@ refactor/contracts-manifest-split
 3. **チェック**:
    - [ ] `just check` が緑
    - [ ] TDD で書いた (Red → Green のコミットがある or 同一 PR にテストが含まれる)
-   - [ ] `contracts/` のスキーマを変えたなら、影響先 (backend / web) のテストも更新
+   - [ ] `packages/contracts/` のスキーマを変えたなら、影響先 (backend / web) のテストも更新
 4. **レビュー**: 1 名以上のレビューを受けてから merge
 
 ---

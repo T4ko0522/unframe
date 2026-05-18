@@ -2,7 +2,7 @@
 id: 36109bae-7680-80b5-b5b3-e369d0902e30
 title: "Unframe"
 created: 2026-05-15T00:57:00.000Z
-last_edited: 2026-05-15T04:47:00.000Z
+last_edited: 2026-05-18T01:47:00.000Z
 notion_url: https://www.notion.so/Unframe-36109bae768080b5b5b3e369d0902e30
 ---
 
@@ -17,6 +17,9 @@ notion_url: https://www.notion.so/Unframe-36109bae768080b5b5b3e369d0902e30
     - 立体構造を分かりやすく理解するための資料。
 - 成功すると何が変わるのか
     - 立体性や内部構造の重要な対象を、今までよりもそのまま伝えられる。
+
+## ビジネス要件
+
 
 ## ルール
 

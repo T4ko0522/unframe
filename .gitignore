@@ -1,5 +1,55 @@
+# dependencies
 node_modules/
+
+# env
 .env
 .env.local
+.env.*.local
+
+# logs
 *.log
+npm-debug.log*
+pnpm-debug.log*
+
+# build artifacts
+dist/
+build/
+.cache/
+.turbo/
+.vite/
+.next/
+
+# editor / OS
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Unity (mr/) — Unity が生成する重い成果物は追跡しない
+mr/Library/
+mr/Temp/
+mr/Obj/
+mr/Build/
+mr/Builds/
+mr/Logs/
+mr/UserSettings/
+mr/MemoryCaptures/
+mr/[Bb]ootstrap/
+mr/*.csproj
+mr/*.sln
+mr/*.user
+mr/*.suo
+mr/*.userprefs
+mr/*.pidb
+mr/*.booproj
+mr/*.svd
+mr/*.unityproj
+mr/sysinfo.txt
+
+# backend — ローカルアセット (.fbx) 置き場 (将来 R2 移行)
+backend/storage/
+
+# accidental (PowerShell の `2>$null` 取り違えで生まれる)
+nul

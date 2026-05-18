@@ -1,0 +1,31 @@
+{
+  "name": "@unframe/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "description": " WebApp, Backend が共有するスキーマ",
+  "type": "module",
+  "exports": {
+    "./api": {
+      "types": "./src/api/index.ts",
+      "default": "./src/api/index.ts"
+    },
+    "./db": {
+      "types": "./src/db/index.ts",
+      "default": "./src/db/index.ts"
+    }
+  },
+  "scripts": {
+    "pack": "tsdown",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.36.4",
+    "drizzle-zod": "^0.5.1",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsdown": "^0.9.9",
+    "typescript": "^5.7.2"
+  }
+}

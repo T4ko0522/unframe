@@ -17,7 +17,8 @@ build/
 .cache/
 .turbo/
 .vite/
-.next/
+.vite-hooks/
+.pnpm/
 
 # editor / OS
 .DS_Store

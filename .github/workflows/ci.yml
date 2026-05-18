@@ -39,21 +39,21 @@ jobs:
 
       - name: Format check (oxfmt)
         if: matrix.task == 'fmt'
-        run: vp fmt --check web
+        run: vp fmt --check apps/web
 
       - name: Typecheck (tsc --noEmit)
         if: matrix.task == 'typecheck'
-        working-directory: web
+        working-directory: apps/web
         run: vp run typecheck
 
       - name: Build (vp build)
         if: matrix.task == 'build'
-        working-directory: web
+        working-directory: apps/web
         run: vp build
 
       - name: Test with coverage (vitest)
         if: matrix.task == 'test'
-        working-directory: web
+        working-directory: apps/web
         run: vp test --coverage --passWithNoTests
 
       - name: Upload coverage artifact
@@ -61,7 +61,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: web-coverage
-          path: web/coverage
+          path: apps/web/coverage
           if-no-files-found: ignore
           retention-days: 14
 
@@ -85,21 +85,21 @@ jobs:
 
       - name: Format check (oxfmt)
         if: matrix.task == 'fmt'
-        run: vp fmt --check backend
+        run: vp fmt --check apps/backend
 
       - name: Typecheck (tsc --noEmit)
         if: matrix.task == 'typecheck'
-        working-directory: backend
+        working-directory: apps/backend
         run: vp run typecheck
 
       - name: Build (vp build)
         if: matrix.task == 'build'
-        working-directory: backend
+        working-directory: apps/backend
         run: vp build
 
       - name: Test with coverage (vitest)
         if: matrix.task == 'test'
-        working-directory: backend
+        working-directory: apps/backend
         run: vp test --coverage --passWithNoTests
 
       - name: Upload coverage artifact
@@ -107,6 +107,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: backend-coverage
-          path: backend/coverage
+          path: apps/backend/coverage
           if-no-files-found: ignore
           retention-days: 14

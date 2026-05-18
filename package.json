@@ -2,15 +2,15 @@
   "name": "unframe",
   "version": "0.0.0",
   "private": true,
-  "engines": {
-    "node": ">=22"
-  },
-  "packageManager": "pnpm@9.15.0",
   "scripts": {
     "prepare": "vp config",
     "notion:sync": "pnpm --filter unframe-notion-sync sync"
   },
   "devDependencies": {
     "vite-plus": "catalog:"
-  }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@9.15.0"
 }

@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+/*
+ * shadcn/ui の CSS 変数は `pnpm dlx shadcn@latest init` 実行時に
+ * このファイルへ追記される。手書きで上書きしない。
+ */
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-white text-neutral-900 antialiased;
+  }
+}

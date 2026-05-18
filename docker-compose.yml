@@ -1,0 +1,27 @@
+# Unframe ローカル開発用インフラ
+# 起動: just db-up (= docker compose up -d postgres)
+# 停止: just db-down
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: unframe-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: unframe
+      POSTGRES_PASSWORD: unframe
+      POSTGRES_DB: unframe
+      TZ: UTC
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unframe -d unframe"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+    name: unframe-postgres-data

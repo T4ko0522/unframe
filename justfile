@@ -29,7 +29,7 @@ install:
 dev-web:
     vp dev web
 
-# Backend 開発サーバ (Hono, Vite+ 対象外なので pnpm 直)
+# Backend 開発サーバ (Hono on Vite+ / @hono/vite-dev-server)
 dev-backend:
     pnpm --filter ./backend dev
 
@@ -62,6 +62,28 @@ test:
 
 pack:
     vp run -r pack
+
+# === DB (ローカル Postgres + Drizzle) ===
+
+# Postgres コンテナを起動 (docker compose up -d postgres)
+db-up:
+    docker compose up -d postgres
+
+# Postgres コンテナを停止 (データは保持)
+db-down:
+    docker compose stop postgres
+
+# DB スキーマ変更からマイグレーション SQL を生成 (contracts/src/db/schema.ts → backend/drizzle/)
+db-generate:
+    pnpm --filter ./backend db:generate
+
+# マイグレーションを適用
+db-migrate:
+    pnpm --filter ./backend db:migrate
+
+# Drizzle Studio (Web UI)
+db-studio:
+    pnpm --filter ./backend db:studio
 
 # === notion sync ===
 

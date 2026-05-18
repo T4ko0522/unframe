@@ -5,7 +5,7 @@ const { DATABASE_URL } = loadEnv();
 
 export default defineConfig({
   dialect: "postgresql",
-  schema: "../contracts/src/db/schema.ts",
+  schema: "../../packages/contracts/src/db/schema.ts",
   out: "./drizzle",
   dbCredentials: { url: DATABASE_URL },
   casing: "snake_case",

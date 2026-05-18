@@ -1,5 +1,5 @@
 # Runtime / CLI バージョン固定。`mise install` で全員揃う。
-# Unity (mr/) は対象外: Unity Hub 経由で管理する。
+# Unity (apps/mr/) は対象外: Unity Hub 経由で管理する。
 #
 # Vite+ との関係:
 #   Vite+ にも `vp env on` でグローバル Node を管理する機能があるが、

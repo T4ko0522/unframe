@@ -27,15 +27,15 @@ install:
 
 # WebApp 開発サーバ (Vite+)
 dev-web:
-    vp dev web
+    vp dev apps/web
 
 # Backend 開発サーバ (Hono on Vite+ / @hono/vite-dev-server)
 dev-backend:
-    pnpm --filter ./backend dev
+    pnpm --filter ./apps/backend dev
 
 # Web と Backend を同時起動 (フォアグラウンド)
 dev:
-    pnpm -r --parallel --filter "./web" --filter "./backend" dev
+    pnpm -r --parallel --filter "./apps/web" --filter "./apps/backend" dev
 
 # === build / check ===
 
@@ -58,7 +58,7 @@ fmt:
 test:
     vp test
 
-# === ライブラリビルド (contracts/ 等) ===
+# === ライブラリビルド (packages/contracts/ 等) ===
 
 pack:
     vp run -r pack
@@ -73,17 +73,17 @@ db-up:
 db-down:
     docker compose stop postgres
 
-# DB スキーマ変更からマイグレーション SQL を生成 (contracts/src/db/schema.ts → backend/drizzle/)
+# DB スキーマ変更からマイグレーション SQL を生成 (packages/contracts/src/db/schema.ts → apps/backend/drizzle/)
 db-generate:
-    pnpm --filter ./backend db:generate
+    pnpm --filter ./apps/backend db:generate
 
 # マイグレーションを適用
 db-migrate:
-    pnpm --filter ./backend db:migrate
+    pnpm --filter ./apps/backend db:migrate
 
 # Drizzle Studio (Web UI)
 db-studio:
-    pnpm --filter ./backend db:studio
+    pnpm --filter ./apps/backend db:studio
 
 # === notion sync ===
 

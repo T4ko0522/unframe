@@ -26,14 +26,14 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: notion/script/pnpm-lock.yaml
+          cache-dependency-path: tools/notion-sync/pnpm-lock.yaml
 
       - name: Install dependencies
-        working-directory: notion/script
+        working-directory: tools/notion-sync
         run: pnpm install --frozen-lockfile
 
-      - name: Sync Notion → notion/
-        working-directory: notion/script
+      - name: Sync Notion → docs/notion/
+        working-directory: tools/notion-sync
         run: pnpm sync
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
@@ -43,7 +43,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add 'notion/' ':!notion/script/'
+          git add 'docs/notion/'
           if git diff --cached --quiet; then
             echo "no changes"
           else

@@ -13,12 +13,12 @@ if (!TOKEN || !ROOT) {
   process.exit(1)
 }
 
-// 出力先 = script の親ディレクトリ (= notion/)
+// 出力先 = リポジトリの docs/notion/ (Notion ミラー専用ディレクトリ)
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
-const OUT_DIR = resolve(SCRIPT_DIR, "..")
+const OUT_DIR = resolve(SCRIPT_DIR, "../../docs/notion")
 const ASSETS_DIR = join(OUT_DIR, ".assets")
-// notion/ 配下でクリーンアップ対象から除外するエントリ
-const PRESERVE_ENTRIES = new Set<string>(["script"])
+// docs/notion/ 配下でクリーンアップ対象から除外するエントリ (ミラー専用なので通常は空)
+const PRESERVE_ENTRIES = new Set<string>()
 
 const notion = new Client({ auth: TOKEN })
 const n2m = new NotionToMarkdown({ notionClient: notion })
@@ -217,7 +217,7 @@ async function syncPage(pageId: string, parentDir: string, usedSlugs: Set<string
 
   await mkdir(pageOutputDir, { recursive: true })
   await writeFile(outputFile, buildFrontmatter(page, title) + md)
-  console.log(`✓ notion/${relative(OUT_DIR, outputFile).split(sep).join(posix.sep)}`)
+  console.log(`✓ docs/notion/${relative(OUT_DIR, outputFile).split(sep).join(posix.sep)}`)
 
   if (hasChildren) {
     const childUsedSlugs = new Set<string>()
@@ -237,7 +237,7 @@ async function cleanOutDir(): Promise<void> {
   )
 }
 
-// ルートページ自身を notion/<slug>.md として書き出す。
+// ルートページ自身を docs/notion/<slug>.md として書き出す。
 // 子ページは同階層に並べる構成なので、ディレクトリではなくフラットなファイルとして保存する。
 async function syncRootAsFile(rootId: string, usedSlugs: Set<string>): Promise<void> {
   let page: Awaited<ReturnType<typeof notion.pages.retrieve>>
@@ -266,22 +266,22 @@ async function syncRootAsFile(rootId: string, usedSlugs: Set<string>): Promise<v
 
   const outputFile = join(OUT_DIR, `${slug}.md`)
   await writeFile(outputFile, buildFrontmatter(page, title) + md)
-  console.log(`✓ notion/${slug}.md`)
+  console.log(`✓ docs/notion/${slug}.md`)
 }
 
 async function main(): Promise<void> {
   if (!ROOT) throw new Error("NOTION_ROOT_PAGE_ID is required")
 
-  // 削除も差分に反映させるため、script フォルダ以外を毎回作り直す
+  // 削除も差分に反映させるため、docs/notion/ 配下を毎回作り直す (PRESERVE_ENTRIES を除く)
   await cleanOutDir()
 
   // 子ページとルートはフラットに同階層へ配置する。slug 重複は usedSlugs で防ぐ。
   const topUsedSlugs = new Set<string>()
 
-  // 1. ルートページ本体を notion/<root-slug>.md として保存 (アクセス権がなければスキップ)
+  // 1. ルートページ本体を docs/notion/<root-slug>.md として保存 (アクセス権がなければスキップ)
   await syncRootAsFile(ROOT, topUsedSlugs)
 
-  // 2. ルート直下の子ページを notion/ にフラット展開
+  // 2. ルート直下の子ページを docs/notion/ にフラット展開
   const rootChildren = await listRootChildren(ROOT)
   if (rootChildren.length === 0) {
     console.warn("no child pages found under root; check integration's access permissions")

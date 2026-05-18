@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/notion/**"
+      - "docs/decisions/**"
+      - "**.md"
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - "docs/notion/**"
+      - "docs/decisions/**"
+      - "**.md"
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web (fmt / typecheck / build / test+coverage)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: voidzero-dev/setup-vp@v1
+        with:
+          node-version: "22"
+          cache: true
+
+      - name: Install dependencies
+        run: vp install --frozen-lockfile
+
+      - name: Format check (oxfmt)
+        run: vp fmt --check web
+
+      - name: Typecheck (tsc --noEmit)
+        working-directory: web
+        run: vp run typecheck
+
+      - name: Build (vp build)
+        working-directory: web
+        run: vp build
+
+      - name: Test with coverage (vitest)
+        working-directory: web
+        run: vp test --coverage --passWithNoTests
+
+      - name: Upload coverage artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-coverage
+          path: web/coverage
+          if-no-files-found: ignore
+          retention-days: 14
+
+  backend:
+    name: Backend (fmt / typecheck / build / test+coverage)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: voidzero-dev/setup-vp@v1
+        with:
+          node-version: "22"
+          cache: true
+
+      - name: Install dependencies
+        run: vp install --frozen-lockfile
+
+      - name: Format check (oxfmt)
+        run: vp fmt --check backend
+
+      - name: Typecheck (tsc --noEmit)
+        working-directory: backend
+        run: vp run typecheck
+
+      - name: Build (vp build)
+        working-directory: backend
+        run: vp build
+
+      - name: Test with coverage (vitest)
+        working-directory: backend
+        run: vp test --coverage --passWithNoTests
+
+      - name: Upload coverage artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage
+          if-no-files-found: ignore
+          retention-days: 14

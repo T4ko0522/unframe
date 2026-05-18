@@ -13,7 +13,7 @@ export default defineConfig({
       adapter: nodeAdapter,
     }),
     build({
-      entry: "src/server.ts",
+      entry: "src/index.ts",
       outputDir: "dist",
     }),
   ],

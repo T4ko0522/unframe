@@ -19,6 +19,47 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  contracts:
+    name: Contracts / ${{ matrix.task }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [fmt, typecheck, test]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: voidzero-dev/setup-vp@v1
+        with:
+          node-version: "22"
+          cache: true
+
+      - name: Install dependencies
+        run: vp install --frozen-lockfile
+
+      - name: Format check (oxfmt)
+        if: matrix.task == 'fmt'
+        run: vp fmt --check packages/contracts
+
+      - name: Typecheck (tsc --noEmit)
+        if: matrix.task == 'typecheck'
+        working-directory: packages/contracts
+        run: vp run typecheck
+
+      - name: Test with coverage (vitest)
+        if: matrix.task == 'test'
+        working-directory: packages/contracts
+        run: vp test run --coverage --passWithNoTests
+
+      - name: Upload coverage artifact
+        if: always() && matrix.task == 'test'
+        uses: actions/upload-artifact@v4
+        with:
+          name: contracts-coverage
+          path: packages/contracts/coverage
+          if-no-files-found: ignore
+          retention-days: 14
+
   web:
     name: Web / ${{ matrix.task }}
     runs-on: ubuntu-latest
@@ -92,15 +133,17 @@ jobs:
         working-directory: apps/backend
         run: vp run typecheck
 
-      - name: Build (vp build)
+      # Backend は Cloudflare Workers ランタイム。`vp build` ではなく
+      # `wrangler deploy --dry-run` でバンドルだけ作って成果物を検証する。
+      - name: Build (wrangler deploy --dry-run)
         if: matrix.task == 'build'
         working-directory: apps/backend
-        run: vp build
+        run: pnpm run build
 
       - name: Test with coverage (vitest)
         if: matrix.task == 'test'
         working-directory: apps/backend
-        run: vp test --coverage --passWithNoTests
+        run: vp test run --coverage --passWithNoTests
 
       - name: Upload coverage artifact
         if: always() && matrix.task == 'test'

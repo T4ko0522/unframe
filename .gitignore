@@ -27,6 +27,9 @@ build/
 .vite-hooks/
 .pnpm/
 
+# テストカバレッジ (vitest --coverage の出力)
+coverage/
+
 # editor / OS
 .DS_Store
 Thumbs.db

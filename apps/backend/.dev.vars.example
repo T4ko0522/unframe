@@ -1,0 +1,17 @@
+# `wrangler dev` は `.dev.vars` を読む。このファイルを `.dev.vars` にコピーして埋める。
+# `.dev.vars` は git 管理しないこと (gitignore 済み)。
+
+# Worker runtime の DB URL (Supabase Supavisor pooler / transaction mode / port 6543)
+# postgres-js は { prepare: false } で初期化されているため transaction mode と互換。
+DATABASE_URL=postgresql://postgres.<ref>:<password>@aws-...pooler.supabase.com:6543/postgres
+
+# Supabase プロジェクト
+SUPABASE_URL=https://<ref>.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=<service-role-jwt-never-share>
+SUPABASE_STORAGE_BUCKET=assets
+
+# 許可するオリジンをカンマ区切りで列挙
+CORS_ORIGINS=http://localhost:5173,http://localhost:3000
+
+# Signed upload URL の TTL (秒)。Supabase のデフォルトは 7200 だが 1 時間に絞っている。
+SIGNED_UPLOAD_URL_TTL_SECONDS=3600

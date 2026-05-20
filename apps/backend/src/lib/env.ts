@@ -1,26 +1,30 @@
-import { config as loadDotenv } from "dotenv";
 import { z } from "zod";
-
-loadDotenv();
 
 const EnvSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
-  PORT: z.coerce.number().int().positive().default(3000),
-  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
-  NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+  SUPABASE_URL: z.string().url("SUPABASE_URL must be a URL"),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1, "SUPABASE_SERVICE_ROLE_KEY is required"),
+  SUPABASE_STORAGE_BUCKET: z.string().min(1).default("assets"),
+  CORS_ORIGINS: z.string().default("http://localhost:5173,http://localhost:3000"),
+  SIGNED_UPLOAD_URL_TTL_SECONDS: z.coerce.number().int().positive().default(3600),
 });
 
-export type Env = z.infer<typeof EnvSchema>;
+export type Bindings = z.infer<typeof EnvSchema>;
 
-export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
-  const result = EnvSchema.safeParse(source);
+export function parseEnv(raw: Record<string, unknown>): Bindings {
+  const result = EnvSchema.safeParse(raw);
   if (!result.success) {
     const message = result.error.issues
       .map((issue) => `  - ${issue.path.join(".")}: ${issue.message}`)
       .join("\n");
-    throw new Error(`Invalid environment variables:\n${message}`);
+    throw new Error(`Invalid Worker environment:\n${message}`);
   }
   return result.data;
 }
 
-export const env = loadEnv();
+export function parseCorsOrigins(raw: string): string[] {
+  return raw
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+}

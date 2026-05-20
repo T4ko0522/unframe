@@ -11,9 +11,10 @@
     }
   },
   "scripts": {
-    "dev": "vp dev",
-    "build": "vp build",
-    "start": "node dist/index.js",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "build": "wrangler deploy --dry-run --outdir=dist",
+    "test": "vp test run",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
@@ -21,27 +22,24 @@
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
-    "@hono/node-server": "^1.13.7",
     "@hono/zod-openapi": "^0.18.3",
     "@scalar/hono-api-reference": "^0.5.184",
+    "@supabase/supabase-js": "^2.45.0",
     "@unframe/contracts": "workspace:*",
-    "dotenv": "^16.4.5",
     "drizzle-orm": "^0.36.4",
     "hono": "^4.6.13",
-    "hono-pino": "^0.7.2",
-    "pino": "^9.5.0",
-    "pino-pretty": "^13.0.0",
     "postgres": "^3.4.5",
     "zod": "^3.23.8"
   },
   "devDependencies": {
-    "@hono/vite-build": "^1.2.0",
-    "@hono/vite-dev-server": "^0.18.1",
+    "@cloudflare/workers-types": "^4.20250125.0",
+    "@electric-sql/pglite": "^0.2.17",
     "@types/node": "^22.10.2",
-    "@vitest/coverage-v8": "^3.0.0",
+    "@vitest/coverage-v8": "4.1.5",
+    "dotenv": "^16.4.5",
     "drizzle-kit": "^0.30.1",
     "typescript": "^5.7.2",
-    "vite": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "wrangler": "^3.114.0"
   }
 }

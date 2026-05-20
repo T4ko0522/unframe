@@ -1,5 +1,6 @@
 import { OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import { HealthResponseSchema } from "@unframe/contracts/api";
+import type { AppEnv } from "../types";
 
 const healthRoute = createRoute({
   method: "get",
@@ -10,17 +11,21 @@ const healthRoute = createRoute({
   responses: {
     200: {
       description: "サービスが応答可能",
-      content: {
-        "application/json": { schema: HealthResponseSchema },
-      },
+      content: { "application/json": { schema: HealthResponseSchema } },
     },
   },
 });
 
-export const healthApp = new OpenAPIHono().openapi(healthRoute, (c) =>
+let processStart: number | null = null;
+function uptimeSeconds(): number {
+  if (processStart === null) processStart = Date.now();
+  return (Date.now() - processStart) / 1000;
+}
+
+export const healthApp = new OpenAPIHono<AppEnv>().openapi(healthRoute, (c) =>
   c.json({
     status: "ok" as const,
-    uptime: process.uptime(),
+    uptime: uptimeSeconds(),
     timestamp: new Date().toISOString(),
   }),
 );

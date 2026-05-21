@@ -172,8 +172,19 @@ type PresentationSummary = {
 
 **StoredSlideContent**: response 用の `SlideContent` から image/model の read-only `src` を抜いたもの。`@unframe/contracts/api` から型 export 済み。
 
-エラーは `{ code, message, details? }` 形式。code は `validation_error` / `not_found` / `internal_error` 等。
-詳細は `apps/backend/src/lib/errors.ts` 参照 (contracts 確定後にバック側が更新)。
+エラーレスポンスは **envelope 形式**で返る:
+
+```ts
+type ErrorResponse = {
+  error: {
+    code: "validation_error" | "not_found" | "internal_error";
+    message: string;
+    details?: unknown;
+  };
+};
+```
+
+スキーマは `@unframe/contracts/api` の `ErrorResponseSchema`、HTTP ステータスは backend `apps/backend/src/lib/errors.ts` の `StatusByCode` に従う (validation_error → 400 / not_found → 404 / internal_error → 500)。
 
 ---
 
@@ -196,7 +207,7 @@ type PresentationSummary = {
 | `src/features/slide-editor/components/PlaneEditor.tsx` | 要素を `transform.position.x/y` と `transform.scale.x/y` で描画 |
 | `src/features/slide-editor/components/PlaneElement.tsx` | 同上、`transform.rotation.z` で CSS transform を組む |
 | `src/features/slide-editor/components/PropertyPanel.tsx` | 入力欄を transform 構造にバインド |
-| `src/features/slide-editor/components/SlideListPanel.tsx` | 並び順 reorder で `slides[].orderIndex` を更新する経路を入れる (PUT 時に backend 側で順序保証する場合は orderIndex 振り直しを web 側で送るだけで OK) |
+| `src/features/slide-editor/components/SlideListPanel.tsx` | 並び順 reorder で store の `slides` 配列順を入れ替える。PUT 時は **配列順がそのまま順序**として送られ、backend が `orderIndex` を `0..N-1` で再採番する (web 側で orderIndex を計算/送信する必要なし) |
 | `src/features/slide-editor/components/ModelPreview3D.tsx` | `transform.rotation` (Vec3) を Three.js に渡す。modelRotation は撤廃 |
 
 ### C. API 結線 (新規)

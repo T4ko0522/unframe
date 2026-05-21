@@ -1,5 +1,5 @@
 import { OpenAPIHono, createRoute } from "@hono/zod-openapi";
-import { desc, eq } from "drizzle-orm";
+import { asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import {
   CreatePresentationRequestSchema,
@@ -8,8 +8,10 @@ import {
   PresentationListResponseSchema,
   PresentationSchema,
   type PresentationSummary,
-  UpdatePresentationRequestSchema,
   type SlideContent,
+  type SlideElement,
+  type StoredSlideContent,
+  UpdatePresentationRequestSchema,
 } from "@unframe/contracts/api";
 import { assets, presentations, slides } from "@unframe/contracts/db";
 import type { AppEnv } from "../types";
@@ -26,7 +28,7 @@ const createPresentationRoute = createRoute({
   method: "post",
   path: "/presentations",
   tags: ["presentations"],
-  summary: "Create a presentation (title + single slide)",
+  summary: "Create a presentation (title + 1..N slides)",
   request: {
     body: {
       required: true,
@@ -49,7 +51,7 @@ const updatePresentationRoute = createRoute({
   method: "put",
   path: "/presentations/{id}",
   tags: ["presentations"],
-  summary: "Update a presentation (title / thumbnail / slide content)",
+  summary: "Update a presentation (title / thumbnail / slides 全置換)",
   request: {
     params: presentationIdParam,
     body: {
@@ -77,7 +79,7 @@ const getPresentationRoute = createRoute({
   method: "get",
   path: "/presentations/{id}",
   tags: ["presentations"],
-  summary: "Get a single presentation",
+  summary: "Get a single presentation (slides 配列)",
   request: { params: presentationIdParam },
   responses: {
     200: {
@@ -104,7 +106,14 @@ const listPresentationsRoute = createRoute({
   },
 });
 
-interface PresentationRow {
+// slides 省略時に挿入される空 1 枚
+const EMPTY_CONTENT: StoredSlideContent = {
+  elements: [],
+  background: "#ffffff",
+  notes: "",
+};
+
+interface PresentationHeaderRow {
   id: string;
   title: string;
   thumbnailAssetId: string | null;
@@ -113,16 +122,16 @@ interface PresentationRow {
   thumbnailStorageKey: string | null;
 }
 
-interface PresentationWithSlide extends PresentationRow {
-  slideId: string;
-  slideOrderIndex: number;
-  slideContent: SlideContent;
+interface SlideRow {
+  id: string;
+  orderIndex: number;
+  content: StoredSlideContent;
 }
 
-async function loadPresentationWithSlide(
+async function loadPresentationHeader(
   db: DB,
   id: string,
-): Promise<PresentationWithSlide | null> {
+): Promise<PresentationHeaderRow | null> {
   const rows = await db
     .select({
       id: presentations.id,
@@ -131,43 +140,78 @@ async function loadPresentationWithSlide(
       createdAt: presentations.createdAt,
       updatedAt: presentations.updatedAt,
       thumbnailStorageKey: assets.storageKey,
-      slideId: slides.id,
-      slideOrderIndex: slides.orderIndex,
-      slideContent: slides.content,
     })
     .from(presentations)
     .leftJoin(assets, eq(assets.id, presentations.thumbnailAssetId))
-    .innerJoin(slides, eq(slides.presentationId, presentations.id))
     .where(eq(presentations.id, id))
-    .orderBy(slides.orderIndex)
     .limit(1);
-  const row = rows[0];
-  if (!row) return null;
-  return {
-    id: row.id,
-    title: row.title,
-    thumbnailAssetId: row.thumbnailAssetId,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-    thumbnailStorageKey: row.thumbnailStorageKey,
-    slideId: row.slideId,
-    slideOrderIndex: row.slideOrderIndex,
-    slideContent: row.slideContent,
-  };
+  return rows[0] ?? null;
 }
 
-function presentationResponse(row: PresentationWithSlide, storage: Storage) {
-  return {
-    id: row.id,
-    title: row.title,
-    thumbnailUrl: row.thumbnailStorageKey ? storage.getPublicUrl(row.thumbnailStorageKey) : null,
-    slide: {
-      id: row.slideId,
-      orderIndex: row.slideOrderIndex,
-      content: row.slideContent,
+async function loadSlideRows(db: DB, presentationId: string): Promise<SlideRow[]> {
+  return await db
+    .select({
+      id: slides.id,
+      orderIndex: slides.orderIndex,
+      content: slides.content,
+    })
+    .from(slides)
+    .where(eq(slides.presentationId, presentationId))
+    .orderBy(asc(slides.orderIndex));
+}
+
+/** 全 stored slides の image / model 要素に `src` を埋めて response 用 slides を作る */
+async function expandSlidesForResponse(
+  db: DB,
+  storage: Storage,
+  slideRows: SlideRow[],
+): Promise<Array<{ id: string; orderIndex: number; content: SlideContent }>> {
+  const allAssetIds = new Set<string>();
+  for (const s of slideRows) {
+    for (const a of collectElementAssetIds(s.content)) allAssetIds.add(a);
+  }
+  const assetRows =
+    allAssetIds.size === 0
+      ? []
+      : await db
+          .select({ id: assets.id, storageKey: assets.storageKey })
+          .from(assets)
+          .where(inArray(assets.id, Array.from(allAssetIds)));
+  const urlById = new Map<string, string>(
+    assetRows.map((a) => [a.id, storage.getPublicUrl(a.storageKey)]),
+  );
+
+  return slideRows.map((s) => ({
+    id: s.id,
+    orderIndex: s.orderIndex,
+    content: {
+      background: s.content.background,
+      notes: s.content.notes,
+      elements: s.content.elements.map((el): SlideElement => {
+        if (el.type === "image" || el.type === "model") {
+          const src = urlById.get(el.assetId);
+          if (src !== undefined) return { ...el, src };
+        }
+        return el;
+      }),
     },
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
+  }));
+}
+
+function presentationResponse(
+  header: PresentationHeaderRow,
+  slideList: Array<{ id: string; orderIndex: number; content: SlideContent }>,
+  storage: Storage,
+) {
+  return {
+    id: header.id,
+    title: header.title,
+    thumbnailUrl: header.thumbnailStorageKey
+      ? storage.getPublicUrl(header.thumbnailStorageKey)
+      : null,
+    slides: slideList,
+    createdAt: header.createdAt.toISOString(),
+    updatedAt: header.updatedAt.toISOString(),
   };
 }
 
@@ -175,11 +219,17 @@ export const presentationsApp = new OpenAPIHono<AppEnv>()
   .openapi(createPresentationRoute, async (c) => {
     const body = c.req.valid("json");
     const db = c.get("db");
-    const storage = c.get("storage");
 
-    const assetIds = collectElementAssetIds(body.slide.content);
+    const slidesInput = body.slides ?? [{ content: EMPTY_CONTENT }];
+
+    const assetIds: string[] = [];
+    for (const s of slidesInput) assetIds.push(...collectElementAssetIds(s.content));
     if (body.thumbnailAssetId) assetIds.push(body.thumbnailAssetId);
-    await verifyAssetsExist(db, assetIds, "slide.content.elements[].assetId / thumbnailAssetId");
+    await verifyAssetsExist(
+      db,
+      assetIds,
+      "slides[].content.elements[].assetId / thumbnailAssetId",
+    );
 
     const presentationId = await db.transaction(async (tx) => {
       const [pres] = await tx
@@ -190,15 +240,16 @@ export const presentationsApp = new OpenAPIHono<AppEnv>()
         })
         .returning({ id: presentations.id });
       if (!pres) throw new ApiError("internal_error", "Failed to insert presentation");
-      await tx.insert(slides).values({
-        presentationId: pres.id,
-        orderIndex: 0,
-        content: body.slide.content,
-      });
+      await tx.insert(slides).values(
+        slidesInput.map((s, i) => ({
+          presentationId: pres.id,
+          orderIndex: i,
+          content: s.content,
+        })),
+      );
       return pres.id;
     });
 
-    void storage; // not used in 201 response; kept for symmetry
     return c.json({ id: presentationId }, 201);
   })
   .openapi(updatePresentationRoute, async (c) => {
@@ -207,13 +258,19 @@ export const presentationsApp = new OpenAPIHono<AppEnv>()
     const db = c.get("db");
     const storage = c.get("storage");
 
-    const existing = await loadPresentationWithSlide(db, id);
+    const existing = await loadPresentationHeader(db, id);
     if (!existing) throw new ApiError("not_found", `Presentation ${id} not found`);
 
     const assetIds: string[] = [];
-    if (body.content) assetIds.push(...collectElementAssetIds(body.content));
+    if (body.slides) {
+      for (const s of body.slides) assetIds.push(...collectElementAssetIds(s.content));
+    }
     if (body.thumbnailAssetId) assetIds.push(body.thumbnailAssetId);
-    await verifyAssetsExist(db, assetIds, "content.elements[].assetId / thumbnailAssetId");
+    await verifyAssetsExist(
+      db,
+      assetIds,
+      "slides[].content.elements[].assetId / thumbnailAssetId",
+    );
 
     await db.transaction(async (tx) => {
       const presentationPatch: {
@@ -228,25 +285,38 @@ export const presentationsApp = new OpenAPIHono<AppEnv>()
         presentationPatch.thumbnailAssetId = body.thumbnailAssetId;
       await tx.update(presentations).set(presentationPatch).where(eq(presentations.id, id));
 
-      if (body.content !== undefined) {
-        await tx
-          .update(slides)
-          .set({ content: body.content, updatedAt: new Date() })
-          .where(eq(slides.id, existing.slideId));
+      if (body.slides !== undefined) {
+        // 全置換: 既存 slides を全削除 → 新 slides を 0..N-1 で再挿入
+        await tx.delete(slides).where(eq(slides.presentationId, id));
+        await tx.insert(slides).values(
+          body.slides.map((s, i) => ({
+            presentationId: id,
+            orderIndex: i,
+            content: s.content,
+          })),
+        );
       }
     });
 
-    const updated = await loadPresentationWithSlide(db, id);
-    if (!updated) throw new ApiError("internal_error", "Presentation vanished mid-update");
-    return c.json(presentationResponse(updated, storage), 200);
+    const header = await loadPresentationHeader(db, id);
+    if (!header) throw new ApiError("internal_error", "Presentation vanished mid-update");
+    const slideRows = await loadSlideRows(db, id);
+    if (slideRows.length === 0)
+      throw new ApiError("internal_error", `Presentation ${id} has no slides after update`);
+    const expanded = await expandSlidesForResponse(db, storage, slideRows);
+    return c.json(presentationResponse(header, expanded, storage), 200);
   })
   .openapi(getPresentationRoute, async (c) => {
     const { id } = c.req.valid("param");
     const db = c.get("db");
     const storage = c.get("storage");
-    const row = await loadPresentationWithSlide(db, id);
-    if (!row) throw new ApiError("not_found", `Presentation ${id} not found`);
-    return c.json(presentationResponse(row, storage), 200);
+    const header = await loadPresentationHeader(db, id);
+    if (!header) throw new ApiError("not_found", `Presentation ${id} not found`);
+    const slideRows = await loadSlideRows(db, id);
+    if (slideRows.length === 0)
+      throw new ApiError("internal_error", `Presentation ${id} has no slides`);
+    const expanded = await expandSlidesForResponse(db, storage, slideRows);
+    return c.json(presentationResponse(header, expanded, storage), 200);
   })
   .openapi(listPresentationsRoute, async (c) => {
     const db = c.get("db");

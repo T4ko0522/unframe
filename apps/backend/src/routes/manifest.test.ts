@@ -2,7 +2,15 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { GetManifestResponseSchema } from "@unframe/contracts/api";
 import { createTestApp, jsonRequest } from "../../test/app";
 import { createFakeStorage, type FakeStorage } from "../../test/fake-storage";
-import { imageElement, insertAsset, modelElement, textElement } from "../../test/factories";
+import {
+  emptyContent,
+  imageElement,
+  insertAsset,
+  modelElement,
+  shapeElement,
+  textElement,
+} from "../../test/factories";
+import type { StoredSlideElement } from "@unframe/contracts/api";
 import { closeTestDb, setupTestDb, truncateAll, type TestDb } from "../../test/setup-db";
 
 let db: TestDb;
@@ -25,13 +33,13 @@ beforeEach(async () => {
 
 async function createPresentation(opts: {
   title: string;
-  elements: Array<unknown>;
+  elements: StoredSlideElement[];
   thumbnailAssetId?: string;
 }): Promise<string> {
   const res = await jsonRequest(app, "POST", "/presentations", {
     title: opts.title,
     ...(opts.thumbnailAssetId ? { thumbnailAssetId: opts.thumbnailAssetId } : {}),
-    slide: { content: { elements: opts.elements } },
+    slides: [{ content: emptyContent(opts.elements) }],
   });
   return ((await res.json()) as { id: string }).id;
 }
@@ -103,6 +111,25 @@ describe("GET /presentations/:id/manifest", () => {
       `/presentations/00000000-0000-4000-8000-000000000000/manifest`,
     );
     expect(res.status).toBe(404);
+  });
+
+  it("M3: round-trips a shape element (asset 不要)", async () => {
+    const id = await createPresentation({
+      title: "Shape",
+      elements: [shapeElement({ shape: "ellipse" })],
+    });
+    const res = await jsonRequest(app, "GET", `/presentations/${id}/manifest`);
+    expect(res.status).toBe(200);
+    const body = GetManifestResponseSchema.parse(await res.json());
+    const els = body.slides[0]?.elements ?? [];
+    expect(els).toHaveLength(1);
+    const shape = els[0];
+    if (shape?.type === "shape") {
+      expect(shape.shape).toBe("ellipse");
+      expect(shape.fillColor).toBe("#ffffff");
+    } else {
+      throw new Error("shape element missing");
+    }
   });
 
   it("excludes thumbnail from manifest (thumbnail is WebApp-only)", async () => {

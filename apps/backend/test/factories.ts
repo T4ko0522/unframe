@@ -1,5 +1,5 @@
 import { assets } from "@unframe/contracts/db";
-import type { SlideContent } from "@unframe/contracts/api";
+import type { StoredSlideContent, StoredSlideElement } from "@unframe/contracts/api";
 import type { TestDb } from "./setup-db";
 
 export const IDENTITY_TRANSFORM = {
@@ -34,29 +34,54 @@ export async function insertAsset(
   return { id, storageKey, filename, mimeType, sizeBytes };
 }
 
-export function textElement(text = "hello"): SlideContent["elements"][number] {
+/** write 用に空の SlideContent を組み立てる test ヘルパ */
+export function emptyContent(elements: StoredSlideElement[] = []): StoredSlideContent {
+  return { elements, background: "#ffffff", notes: "" };
+}
+
+export function textElement(text = "hello"): StoredSlideElement {
   return {
     id: crypto.randomUUID(),
     type: "text",
     transform: IDENTITY_TRANSFORM,
     text,
+    fontSize: 24,
+    fontColor: "#000000",
+    fontFamily: "Inter",
+    fontWeight: "normal",
+    textAlign: "left",
   };
 }
 
-export function modelElement(assetId: string): SlideContent["elements"][number] {
+export function modelElement(assetId: string, displayName = "Model"): StoredSlideElement {
   return {
     id: crypto.randomUUID(),
     type: "model",
     transform: IDENTITY_TRANSFORM,
     assetId,
+    displayName,
   };
 }
 
-export function imageElement(assetId: string): SlideContent["elements"][number] {
+export function imageElement(assetId: string): StoredSlideElement {
   return {
     id: crypto.randomUUID(),
     type: "image",
     transform: IDENTITY_TRANSFORM,
     assetId,
+  };
+}
+
+export function shapeElement(
+  overrides: { shape?: "rectangle" | "ellipse" } = {},
+): StoredSlideElement {
+  return {
+    id: crypto.randomUUID(),
+    type: "shape",
+    transform: IDENTITY_TRANSFORM,
+    shape: overrides.shape ?? "rectangle",
+    fillColor: "#ffffff",
+    strokeColor: "#000000",
+    strokeWidth: 1,
   };
 }

@@ -5,10 +5,12 @@ import { presentations, slides } from "@unframe/contracts/db";
 import { createTestApp, jsonRequest } from "../../test/app";
 import { createFakeStorage, type FakeStorage } from "../../test/fake-storage";
 import {
+  emptyContent,
   IDENTITY_TRANSFORM,
   imageElement,
   insertAsset,
   modelElement,
+  shapeElement,
   textElement,
 } from "../../test/factories";
 import { closeTestDb, setupTestDb, truncateAll, type TestDb } from "../../test/setup-db";
@@ -38,11 +40,7 @@ describe("POST /presentations", () => {
     const res = await jsonRequest(app, "POST", "/presentations", {
       title: "Demo",
       thumbnailAssetId: thumb.id,
-      slide: {
-        content: {
-          elements: [textElement("hi"), modelElement(model.id)],
-        },
-      },
+      slides: [{ content: emptyContent([textElement("hi"), modelElement(model.id)]) }],
     });
     expect(res.status).toBe(201);
     const body = (await res.json()) as { id: string };
@@ -55,16 +53,50 @@ describe("POST /presentations", () => {
     const slideRows = await db.select().from(slides).where(eq(slides.presentationId, body.id));
     expect(slideRows).toHaveLength(1);
     expect(slideRows[0]?.content.elements).toHaveLength(2);
+    expect(slideRows[0]?.content.background).toBe("#ffffff");
+    expect(slideRows[0]?.content.notes).toBe("");
+  });
+
+  it("P1b: omitting slides creates an empty default slide", async () => {
+    const res = await jsonRequest(app, "POST", "/presentations", { title: "Auto" });
+    expect(res.status).toBe(201);
+    const { id } = (await res.json()) as { id: string };
+    const slideRows = await db.select().from(slides).where(eq(slides.presentationId, id));
+    expect(slideRows).toHaveLength(1);
+    expect(slideRows[0]?.orderIndex).toBe(0);
+    expect(slideRows[0]?.content.elements).toEqual([]);
+  });
+
+  it("P1c: persists multiple slides with orderIndex 0..N-1", async () => {
+    const res = await jsonRequest(app, "POST", "/presentations", {
+      title: "Multi",
+      slides: [
+        { content: emptyContent([textElement("first")]) },
+        { content: emptyContent([textElement("second")]) },
+        { content: emptyContent([textElement("third")]) },
+      ],
+    });
+    expect(res.status).toBe(201);
+    const { id } = (await res.json()) as { id: string };
+    const slideRows = await db
+      .select()
+      .from(slides)
+      .where(eq(slides.presentationId, id))
+      .orderBy(slides.orderIndex);
+    expect(slideRows.map((s) => s.orderIndex)).toEqual([0, 1, 2]);
+    const firstEls = slideRows[0]?.content.elements;
+    const firstText = firstEls?.[0];
+    expect(firstText?.type === "text" ? firstText.text : null).toBe("first");
   });
 
   it("P2: rejects when content.elements[].assetId does not exist (400)", async () => {
     const res = await jsonRequest(app, "POST", "/presentations", {
       title: "Demo",
-      slide: {
-        content: {
-          elements: [modelElement("00000000-0000-4000-8000-000000000000")],
+      slides: [
+        {
+          content: emptyContent([modelElement("00000000-0000-4000-8000-000000000000")]),
         },
-      },
+      ],
     });
     expect(res.status).toBe(400);
     const body = (await res.json()) as { error: { code: string } };
@@ -75,7 +107,7 @@ describe("POST /presentations", () => {
     const res = await jsonRequest(app, "POST", "/presentations", {
       title: "Demo",
       thumbnailAssetId: "00000000-0000-4000-8000-000000000000",
-      slide: { content: { elements: [] } },
+      slides: [{ content: emptyContent() }],
     });
     expect(res.status).toBe(400);
   });
@@ -86,40 +118,77 @@ describe("PUT /presentations/:id", () => {
     const model = await insertAsset(db);
     const res = await jsonRequest(app, "POST", "/presentations", {
       title: "Demo",
-      slide: { content: { elements: [textElement("v1"), modelElement(model.id)] } },
+      slides: [{ content: emptyContent([textElement("v1"), modelElement(model.id)]) }],
     });
     const { id } = (await res.json()) as { id: string };
     return { id, model };
   }
 
-  it("P4: PUT content fully replaces the jsonb (no partial patch)", async () => {
+  it("P4: PUT slides fully replaces all slides (no partial patch)", async () => {
     const { id } = await seed();
     const newModel = await insertAsset(db);
     const res = await jsonRequest(app, "PUT", `/presentations/${id}`, {
-      content: { elements: [textElement("v2"), modelElement(newModel.id)] },
+      slides: [{ content: emptyContent([textElement("v2"), modelElement(newModel.id)]) }],
     });
     expect(res.status).toBe(200);
     const slideRows = await db.select().from(slides).where(eq(slides.presentationId, id));
-    expect(slideRows[0]?.content.elements).toHaveLength(2);
-    const texts = slideRows[0]?.content.elements
-      .filter((e) => e.type === "text")
-      .map((e) => (e as { text: string }).text);
+    expect(slideRows).toHaveLength(1);
+    const els = slideRows[0]?.content.elements ?? [];
+    const texts = els.filter((e) => e.type === "text").map((e) => (e as { text: string }).text);
     expect(texts).toEqual(["v2"]);
   });
 
-  it("P5: rejects malformed content (transform.position.x as string) with 400", async () => {
+  it("P4b: PUT slides can grow or shrink the slide count", async () => {
+    const { id } = await seed();
+    // 1 枚 → 3 枚
+    const grow = await jsonRequest(app, "PUT", `/presentations/${id}`, {
+      slides: [
+        { content: emptyContent([textElement("a")]) },
+        { content: emptyContent([textElement("b")]) },
+        { content: emptyContent([textElement("c")]) },
+      ],
+    });
+    expect(grow.status).toBe(200);
+    const grownRows = await db
+      .select()
+      .from(slides)
+      .where(eq(slides.presentationId, id))
+      .orderBy(slides.orderIndex);
+    expect(grownRows.map((s) => s.orderIndex)).toEqual([0, 1, 2]);
+
+    // 3 枚 → 1 枚
+    const shrink = await jsonRequest(app, "PUT", `/presentations/${id}`, {
+      slides: [{ content: emptyContent([textElement("only")]) }],
+    });
+    expect(shrink.status).toBe(200);
+    const shrunkRows = await db.select().from(slides).where(eq(slides.presentationId, id));
+    expect(shrunkRows).toHaveLength(1);
+  });
+
+  it("P5: rejects malformed slides (transform.position.x as string) with 400", async () => {
     const { id } = await seed();
     const res = await jsonRequest(app, "PUT", `/presentations/${id}`, {
-      content: {
-        elements: [
-          {
-            id: crypto.randomUUID(),
-            type: "text",
-            text: "x",
-            transform: { ...IDENTITY_TRANSFORM, position: { x: "0", y: 0, z: 0 } },
+      slides: [
+        {
+          content: {
+            elements: [
+              {
+                id: crypto.randomUUID(),
+                type: "text",
+                text: "x",
+                fontSize: 24,
+                fontColor: "#000",
+                fontFamily: "Inter",
+                fontWeight: "normal",
+                textAlign: "left",
+                transform: { ...IDENTITY_TRANSFORM, position: { x: "0", y: 0, z: 0 } },
+              },
+            ],
+            background: "#ffffff",
+            notes: "",
           },
-        ],
-      },
+        },
+      ],
     });
     expect(res.status).toBe(400);
   });
@@ -140,7 +209,7 @@ describe("PUT /presentations/:id", () => {
     const create = await jsonRequest(app, "POST", "/presentations", {
       title: "Demo",
       thumbnailAssetId: thumb.id,
-      slide: { content: { elements: [] } },
+      slides: [{ content: emptyContent() }],
     });
     const { id } = (await create.json()) as { id: string };
     const res = await jsonRequest(app, "PUT", `/presentations/${id}`, {
@@ -166,20 +235,47 @@ describe("PUT /presentations/:id", () => {
     const res = await jsonRequest(app, "PUT", `/presentations/${id}`, {});
     expect(res.status).toBe(400);
   });
+
+  it("rejects an empty slides array (must have at least 1 slide)", async () => {
+    const { id } = await seed();
+    const res = await jsonRequest(app, "PUT", `/presentations/${id}`, { slides: [] });
+    expect(res.status).toBe(400);
+  });
 });
 
 describe("GET /presentations/:id", () => {
-  it("P6: returns a presentation with slide + null thumbnailUrl when unset", async () => {
+  it("P6: returns a presentation with slides + null thumbnailUrl when unset", async () => {
     const create = await jsonRequest(app, "POST", "/presentations", {
       title: "Demo",
-      slide: { content: { elements: [textElement("hi")] } },
+      slides: [{ content: emptyContent([textElement("hi")]) }],
     });
     const { id } = (await create.json()) as { id: string };
     const res = await jsonRequest(app, "GET", `/presentations/${id}`);
     expect(res.status).toBe(200);
     const body = PresentationSchema.parse(await res.json());
     expect(body.thumbnailUrl).toBeNull();
-    expect(body.slide.content.elements).toHaveLength(1);
+    expect(body.slides).toHaveLength(1);
+    expect(body.slides[0]?.content.elements).toHaveLength(1);
+  });
+
+  it("P6b: returns multi-slide presentation ordered by orderIndex", async () => {
+    const create = await jsonRequest(app, "POST", "/presentations", {
+      title: "Multi",
+      slides: [
+        { content: emptyContent([textElement("first")]) },
+        { content: emptyContent([textElement("second")]) },
+        { content: emptyContent([textElement("third")]) },
+      ],
+    });
+    const { id } = (await create.json()) as { id: string };
+    const res = await jsonRequest(app, "GET", `/presentations/${id}`);
+    const body = PresentationSchema.parse(await res.json());
+    expect(body.slides.map((s) => s.orderIndex)).toEqual([0, 1, 2]);
+    const texts = body.slides.map((s) => {
+      const first = s.content.elements[0];
+      return first?.type === "text" ? first.text : null;
+    });
+    expect(texts).toEqual(["first", "second", "third"]);
   });
 
   it("returns 404 for unknown id", async () => {
@@ -198,14 +294,14 @@ describe("GET /presentations", () => {
     const first = await jsonRequest(app, "POST", "/presentations", {
       title: "First",
       thumbnailAssetId: thumb.id,
-      slide: { content: { elements: [] } },
+      slides: [{ content: emptyContent() }],
     });
     const firstId = ((await first.json()) as { id: string }).id;
     // created_at が決定的に異なるよう少しスリープ
     await new Promise((r) => setTimeout(r, 20));
     const second = await jsonRequest(app, "POST", "/presentations", {
       title: "Second",
-      slide: { content: { elements: [] } },
+      slides: [{ content: emptyContent() }],
     });
     const secondId = ((await second.json()) as { id: string }).id;
     const res = await jsonRequest(app, "GET", "/presentations");
@@ -220,38 +316,68 @@ describe("GET /presentations", () => {
 });
 
 describe("element shapes (E1〜E3)", () => {
-  it("E1: round-trips text + model + image in one slide", async () => {
+  it("E1: round-trips text + model + image + shape in one slide", async () => {
     const model = await insertAsset(db);
     const image = await insertAsset(db, { mimeType: "image/png" });
     const create = await jsonRequest(app, "POST", "/presentations", {
-      title: "Triplet",
-      slide: {
-        content: { elements: [textElement("t"), modelElement(model.id), imageElement(image.id)] },
-      },
+      title: "Quartet",
+      slides: [
+        {
+          content: emptyContent([
+            textElement("t"),
+            modelElement(model.id),
+            imageElement(image.id),
+            shapeElement(),
+          ]),
+        },
+      ],
     });
     expect(create.status).toBe(201);
     const { id } = (await create.json()) as { id: string };
     const res = await jsonRequest(app, "GET", `/presentations/${id}`);
     const body = PresentationSchema.parse(await res.json());
-    const types = body.slide.content.elements.map((e) => e.type);
-    expect(types).toEqual(["text", "model", "image"]);
+    const types = body.slides[0]?.content.elements.map((e) => e.type);
+    expect(types).toEqual(["text", "model", "image", "shape"]);
+  });
+
+  it("E1b: GET response fills `src` on image/model elements via storage join", async () => {
+    const model = await insertAsset(db);
+    const image = await insertAsset(db, { mimeType: "image/png" });
+    const create = await jsonRequest(app, "POST", "/presentations", {
+      title: "WithAssets",
+      slides: [
+        { content: emptyContent([modelElement(model.id), imageElement(image.id)]) },
+      ],
+    });
+    const { id } = (await create.json()) as { id: string };
+    const res = await jsonRequest(app, "GET", `/presentations/${id}`);
+    const body = PresentationSchema.parse(await res.json());
+    const els = body.slides[0]?.content.elements ?? [];
+    const modelEl = els.find((e) => e.type === "model");
+    const imageEl = els.find((e) => e.type === "image");
+    expect(modelEl?.type === "model" ? modelEl.src : null).toContain(model.storageKey);
+    expect(imageEl?.type === "image" ? imageEl.src : null).toContain(image.storageKey);
   });
 
   it("E2: rejects an unknown element type", async () => {
     const res = await jsonRequest(app, "POST", "/presentations", {
       title: "Bad",
-      slide: {
-        content: {
-          elements: [
-            {
-              id: crypto.randomUUID(),
-              type: "video",
-              transform: IDENTITY_TRANSFORM,
-              assetId: crypto.randomUUID(),
-            },
-          ],
+      slides: [
+        {
+          content: {
+            elements: [
+              {
+                id: crypto.randomUUID(),
+                type: "video",
+                transform: IDENTITY_TRANSFORM,
+                assetId: crypto.randomUUID(),
+              },
+            ],
+            background: "#ffffff",
+            notes: "",
+          },
         },
-      },
+      ],
     });
     expect(res.status).toBe(400);
   });
@@ -262,12 +388,12 @@ describe("element shapes (E1〜E3)", () => {
     const els = [imageElement(image.id), textElement("middle"), modelElement(model.id)];
     const create = await jsonRequest(app, "POST", "/presentations", {
       title: "Order",
-      slide: { content: { elements: els } },
+      slides: [{ content: emptyContent(els) }],
     });
     const { id } = (await create.json()) as { id: string };
     const res = await jsonRequest(app, "GET", `/presentations/${id}`);
     const body = PresentationSchema.parse(await res.json());
-    expect(body.slide.content.elements.map((e) => e.id)).toEqual(els.map((e) => e.id));
+    expect(body.slides[0]?.content.elements.map((e) => e.id)).toEqual(els.map((e) => e.id));
   });
 });
 
@@ -278,7 +404,9 @@ describe("P8: ON DELETE SET NULL on thumbnailAssetId", () => {
     const create = await jsonRequest(app, "POST", "/presentations", {
       title: "P8",
       thumbnailAssetId: thumb.id,
-      slide: { content: { elements: [textElement("keep me"), modelElement(model.id)] } },
+      slides: [
+        { content: emptyContent([textElement("keep me"), modelElement(model.id)]) },
+      ],
     });
     const { id } = (await create.json()) as { id: string };
     // Phase α の DELETE /assets を行を直接 DELETE することで模擬する
@@ -288,6 +416,6 @@ describe("P8: ON DELETE SET NULL on thumbnailAssetId", () => {
     expect(res.status).toBe(200);
     const body = PresentationSchema.parse(await res.json());
     expect(body.thumbnailUrl).toBeNull();
-    expect(body.slide.content.elements).toHaveLength(2);
+    expect(body.slides[0]?.content.elements).toHaveLength(2);
   });
 });

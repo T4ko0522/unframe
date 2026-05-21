@@ -138,7 +138,7 @@ jobs:
       - name: Build (wrangler deploy --dry-run)
         if: matrix.task == 'build'
         working-directory: apps/backend
-        run: pnpm run build
+        run: vp run build
 
       - name: Test with coverage (vitest)
         if: matrix.task == 'test'

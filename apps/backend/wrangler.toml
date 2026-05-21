@@ -1,16 +1,16 @@
-name = "unframe-backend"
+name = "unframe-backend-preview"
 main = "src/index.ts"
 compatibility_date = "2026-05-19"
 compatibility_flags = ["nodejs_compat"]
 
-# 公開して良い (非シークレットの) 変数。環境ごとに上書きする想定。
+# 公開して良い (非シークレットの) 変数。
 [vars]
-SUPABASE_URL = ""
 SUPABASE_STORAGE_BUCKET = "assets"
 CORS_ORIGINS = "http://localhost:5173,http://localhost:3000"
 SIGNED_UPLOAD_URL_TTL_SECONDS = "3600"
 
 # シークレットはここに書かない。`wrangler secret put` で投入する:
+#   wrangler secret put SUPABASE_URL
 #   wrangler secret put DATABASE_URL
 #   wrangler secret put SUPABASE_SERVICE_ROLE_KEY
 # ローカル開発では `.dev.vars` を使う (`.dev.vars.example` 参照)。

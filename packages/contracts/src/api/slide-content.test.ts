@@ -218,11 +218,11 @@ describe("SlideElementSchema discriminated union", () => {
 });
 
 describe("StoredSlideElementSchema (= write input)", () => {
-  it("rejects a stored model element that includes src (src is response-only)", () => {
-    // 仕様: src は read-only。stored 型は src を未知フィールドとして無視するが、
-    // text 要素同様デフォルトの z.object は未知フィールドを単に落とすため
-    // parse 自体は成功する。将来 .strict() に締めるとき意図的にできるよう、
-    // 「parse 出力に src が残らない」ことを契約として明文化する。
+  // 仕様: src は response 専用の read-only フィールド。Stored 側 schema は
+  // src を「拒否」せず「黙って捨てる」ことで、client が誤って src を載せても
+  // DB に persist されない安全弁として機能する。z.object のデフォルト挙動
+  // (unknown field を strip) をそのまま契約として採用している。
+  it("silently strips `src` from a stored model element (write input must not persist src)", () => {
     const parsed = StoredSlideElementSchema.safeParse({
       id: ID_A,
       type: "model",
@@ -233,6 +233,20 @@ describe("StoredSlideElementSchema (= write input)", () => {
     });
     expect(parsed.success).toBe(true);
     if (parsed.success && parsed.data.type === "model") {
+      expect("src" in parsed.data).toBe(false);
+    }
+  });
+
+  it("silently strips `src` from a stored image element", () => {
+    const parsed = StoredSlideElementSchema.safeParse({
+      id: ID_A,
+      type: "image",
+      transform: identityTransform,
+      assetId: ASSET_A,
+      src: "https://cdn.example.com/x.png",
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success && parsed.data.type === "image") {
       expect("src" in parsed.data).toBe(false);
     }
   });

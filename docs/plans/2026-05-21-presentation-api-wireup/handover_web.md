@@ -165,8 +165,12 @@ type PresentationSummary = {
 |---|---|---|---|
 | `GET` | `/presentations` | – | `{ presentations: PresentationSummary[] }` |
 | `GET` | `/presentations/:id` | – | `Presentation` |
-| `POST` | `/presentations` | `{ title, thumbnailAssetId?, slides: { orderIndex, content }[] }` (slides は省略時に空の 1 枚を自動生成) | `{ id: string }` (201) |
-| `PUT` | `/presentations/:id` | `{ title?, thumbnailAssetId?, slides? }` (slides を渡すと全置換) | `Presentation` (200) |
+| `POST` | `/presentations` | `{ title, thumbnailAssetId?, slides?: { content: StoredSlideContent }[] }` (slides 省略時はサーバが空の 1 枚を自動生成) | `{ id: string }` (201) |
+| `PUT` | `/presentations/:id` | `{ title?, thumbnailAssetId?, slides?: { content: StoredSlideContent }[] }` (slides を渡すと全置換) | `Presentation` (200) |
+
+**orderIndex の扱い**: write request では `orderIndex` を送らない。**配列順がそのまま順序**として解釈され、サーバが `0..N-1` で再採番する。response (GET) は `slides[].orderIndex` 込みで返るが、PUT 時に往復させる必要はない。
+
+**StoredSlideContent**: response 用の `SlideContent` から image/model の read-only `src` を抜いたもの。`@unframe/contracts/api` から型 export 済み。
 
 エラーは `{ code, message, details? }` 形式。code は `validation_error` / `not_found` / `internal_error` 等。
 詳細は `apps/backend/src/lib/errors.ts` 参照 (contracts 確定後にバック側が更新)。

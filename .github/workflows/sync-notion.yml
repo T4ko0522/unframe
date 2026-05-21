@@ -24,10 +24,9 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: tools/notion-sync/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
 
-      - name: Install dependencies
-        working-directory: tools/notion-sync
+      - name: Install dependencies (workspace root)
         run: pnpm install --frozen-lockfile
 
       - name: Sync Notion → docs/notion/
@@ -36,6 +35,9 @@ jobs:
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_ROOT_PAGE_ID: ${{ secrets.NOTION_ROOT_PAGE_ID }}
+
+      - name: Format synced Markdown
+        run: pnpm exec vp check --fix docs/notion/
 
       - name: Commit if changed
         run: |

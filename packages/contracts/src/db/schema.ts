@@ -10,7 +10,7 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { SlideContent } from "../api/slide-content";
+import type { StoredSlideContent } from "../api/slide-content";
 
 export const assets = pgTable("assets", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -45,7 +45,7 @@ export const slides = pgTable(
       .notNull()
       .references(() => presentations.id, { onDelete: "cascade" }),
     orderIndex: integer("order_index").notNull().default(0),
-    content: jsonb("content").$type<SlideContent>().notNull(),
+    content: jsonb("content").$type<StoredSlideContent>().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
   },

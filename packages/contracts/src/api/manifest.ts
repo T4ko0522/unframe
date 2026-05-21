@@ -32,10 +32,21 @@ const ManifestImageElementSchema = z.object({
   asset: ManifestAssetSchema,
 });
 
+const ManifestShapeElementSchema = z.object({
+  type: z.literal("shape"),
+  id: z.string().uuid(),
+  transform: TransformSchema,
+  shape: z.enum(["rectangle", "ellipse"]),
+  fillColor: z.string(),
+  strokeColor: z.string(),
+  strokeWidth: z.number(),
+});
+
 export const ManifestElementSchema = z.discriminatedUnion("type", [
   ManifestTextElementSchema,
   ManifestModelElementSchema,
   ManifestImageElementSchema,
+  ManifestShapeElementSchema,
 ]);
 
 export type ManifestElement = z.infer<typeof ManifestElementSchema>;

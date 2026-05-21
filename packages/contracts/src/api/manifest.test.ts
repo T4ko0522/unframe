@@ -50,6 +50,42 @@ describe("ManifestElementSchema", () => {
     });
     expect(result.success).toBe(false);
   });
+
+  it("accepts a shape element (rectangle / ellipse) — asset 不要", () => {
+    const rect = ManifestElementSchema.safeParse({
+      type: "shape",
+      id: EID,
+      transform: identityTransform,
+      shape: "rectangle",
+      fillColor: "#ff0000",
+      strokeColor: "#000000",
+      strokeWidth: 1,
+    });
+    const ellipse = ManifestElementSchema.safeParse({
+      type: "shape",
+      id: EID,
+      transform: identityTransform,
+      shape: "ellipse",
+      fillColor: "#00ff00",
+      strokeColor: "#000000",
+      strokeWidth: 0,
+    });
+    expect(rect.success).toBe(true);
+    expect(ellipse.success).toBe(true);
+  });
+
+  it("rejects a shape element with an unknown shape kind", () => {
+    const result = ManifestElementSchema.safeParse({
+      type: "shape",
+      id: EID,
+      transform: identityTransform,
+      shape: "triangle",
+      fillColor: "#ff0000",
+      strokeColor: "#000000",
+      strokeWidth: 1,
+    });
+    expect(result.success).toBe(false);
+  });
 });
 
 describe("GetManifestResponseSchema", () => {

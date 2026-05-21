@@ -93,9 +93,20 @@ export const manifestApp = new OpenAPIHono<AppEnv>().openapi(manifestRoute, asyn
   let latestUpdate = presRow.updatedAt;
   const manifestSlides = slideRows.map((s) => {
     if (s.updatedAt > latestUpdate) latestUpdate = s.updatedAt;
-    const elements: ManifestElement[] = s.content.elements.map((el) => {
+    const elements: ManifestElement[] = s.content.elements.map((el): ManifestElement => {
       if (el.type === "text") {
         return { type: "text", id: el.id, transform: el.transform, text: el.text };
+      }
+      if (el.type === "shape") {
+        return {
+          type: "shape",
+          id: el.id,
+          transform: el.transform,
+          shape: el.shape,
+          fillColor: el.fillColor,
+          strokeColor: el.strokeColor,
+          strokeWidth: el.strokeWidth,
+        };
       }
       const resolved = assetById.get(el.assetId);
       if (!resolved) {

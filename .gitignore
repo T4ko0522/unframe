@@ -58,6 +58,8 @@ apps/mr/*.booproj
 apps/mr/*.svd
 apps/mr/*.unityproj
 apps/mr/sysinfo.txt
+# Unity Licensing — Manual Activation File (機密性は低いが追跡不要)
+apps/mr/*.alf
 
 # backend — ローカルアセット (.fbx) 置き場 (将来 R2 移行)
 apps/backend/storage/

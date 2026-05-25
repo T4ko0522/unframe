@@ -7,7 +7,6 @@ import { createPresentation } from "./queries";
  */
 export function useCreatePresentationMutation() {
   return useMutation({
-    mutationFn: (input: { title: string; thumbnailAssetId?: string }) =>
-      createPresentation(input),
+    mutationFn: (input: { title: string; thumbnailAssetId?: string }) => createPresentation(input),
   });
 }

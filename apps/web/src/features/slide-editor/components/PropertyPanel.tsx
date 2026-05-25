@@ -347,7 +347,7 @@ function ModelProperties({ element }: { element: ModelElement }) {
   const rot = element.transform.rotation;
   // model の `src` は backend が response で埋める read-only。ローカルファイルアップロード
   // 経由だと blob URL になり、未設定のときは undefined になる。
-  const fileLabel = element.src ? element.src.split("/").pop() ?? element.src : "(未読込)";
+  const fileLabel = element.src ? (element.src.split("/").pop() ?? element.src) : "(未読込)";
 
   return (
     <section className="mt-5 space-y-3 text-xs">

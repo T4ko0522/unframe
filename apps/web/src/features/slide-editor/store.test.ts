@@ -61,16 +61,16 @@ describe("editor store", () => {
     editorActions.addElement(el);
 
     editorActions.moveElement(el.id, { x: 999 });
-    const after = useEditorStore.getState().presentation?.slides[0]?.content.elements.find(
-      (e) => e.id === el.id,
-    );
+    const after = useEditorStore
+      .getState()
+      .presentation?.slides[0]?.content.elements.find((e) => e.id === el.id);
     expect(after?.transform.position.x).toBe(999);
     expect(after?.transform.position.y).toBe(0);
 
     editorActions.undo();
-    const reverted = useEditorStore.getState().presentation?.slides[0]?.content.elements.find(
-      (e) => e.id === el.id,
-    );
+    const reverted = useEditorStore
+      .getState()
+      .presentation?.slides[0]?.content.elements.find((e) => e.id === el.id);
     expect(reverted?.transform.position.x).toBe(0);
   });
 
@@ -79,15 +79,19 @@ describe("editor store", () => {
     editorActions.addElement(el);
 
     editorActions.updateElement(el.id, { text: "after" } as Partial<TextElement>);
-    const after = useEditorStore.getState().presentation?.slides[0]?.content.elements.find(
-      (e) => e.id === el.id,
-    ) as TextElement | undefined;
+    const after = useEditorStore
+      .getState()
+      .presentation?.slides[0]?.content.elements.find((e) => e.id === el.id) as
+      | TextElement
+      | undefined;
     expect(after?.text).toBe("after");
 
     editorActions.undo();
-    const reverted = useEditorStore.getState().presentation?.slides[0]?.content.elements.find(
-      (e) => e.id === el.id,
-    ) as TextElement | undefined;
+    const reverted = useEditorStore
+      .getState()
+      .presentation?.slides[0]?.content.elements.find((e) => e.id === el.id) as
+      | TextElement
+      | undefined;
     expect(reverted?.text).toBe("before");
   });
 

@@ -9,12 +9,7 @@ import {
   updateElementCommand,
 } from "./commands";
 import { HistoryManager } from "./history";
-import {
-  createId,
-  identityTransform,
-  type Slide,
-  type TextElement,
-} from "./presentation";
+import { createId, identityTransform, type Slide, type TextElement } from "./presentation";
 
 function makeSlide(): Slide {
   return {

@@ -182,12 +182,19 @@ async function expandSlidesForResponse(
     id: s.id,
     orderIndex: s.orderIndex,
     content: {
-      background: s.content.background,
-      notes: s.content.notes,
+      // 旧 schema (background/notes 未導入) で書かれた行を読んでも response 契約を満たすよう fallback
+      background: s.content.background ?? "#ffffff",
+      notes: s.content.notes ?? "",
       elements: s.content.elements.map((el): SlideElement => {
         if (el.type === "image" || el.type === "model") {
           const src = urlById.get(el.assetId);
-          if (src !== undefined) return { ...el, src };
+          if (src === undefined) {
+            throw new ApiError(
+              "internal_error",
+              `Asset ${el.assetId} referenced by slide ${s.id} no longer exists`,
+            );
+          }
+          return { ...el, src };
         }
         return el;
       }),
@@ -302,8 +309,8 @@ export const presentationsApp = new OpenAPIHono<AppEnv>()
     const header = await loadPresentationHeader(db, id);
     if (!header) throw new ApiError("not_found", `Presentation ${id} not found`);
     const slideRows = await loadSlideRows(db, id);
-    if (slideRows.length === 0)
-      throw new ApiError("internal_error", `Presentation ${id} has no slides`);
+    // 並行 PUT (DELETE→INSERT) の中間状態を観測した場合も同じ経路で 404 にする
+    if (slideRows.length === 0) throw new ApiError("not_found", `Presentation ${id} not found`);
     const expanded = await expandSlidesForResponse(db, storage, slideRows);
     return c.json(presentationResponse(header, expanded, storage), 200);
   })

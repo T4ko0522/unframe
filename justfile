@@ -58,20 +58,17 @@ fmt:
 test:
     vp test
 
+# === MR / Unity static CI ===
+
+cs-fmt:
+    dotnet format whitespace --folder apps/mr/Assets --verify-no-changes;
+
 # === ライブラリビルド (packages/contracts/ 等) ===
 
 pack:
     vp run -r pack
 
 # === DB (ローカル Postgres + Drizzle) ===
-
-# Postgres コンテナを起動 (docker compose up -d postgres)
-db-up:
-    docker compose up -d postgres
-
-# Postgres コンテナを停止 (データは保持)
-db-down:
-    docker compose stop postgres
 
 # DB スキーマ変更からマイグレーション SQL を生成 (packages/contracts/src/db/schema.ts → apps/backend/drizzle/)
 db-generate:

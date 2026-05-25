@@ -345,9 +345,7 @@ describe("element shapes (E1〜E3)", () => {
     const image = await insertAsset(db, { mimeType: "image/png" });
     const create = await jsonRequest(app, "POST", "/presentations", {
       title: "WithAssets",
-      slides: [
-        { content: emptyContent([modelElement(model.id), imageElement(image.id)]) },
-      ],
+      slides: [{ content: emptyContent([modelElement(model.id), imageElement(image.id)]) }],
     });
     const { id } = (await create.json()) as { id: string };
     const res = await jsonRequest(app, "GET", `/presentations/${id}`);
@@ -404,9 +402,7 @@ describe("P8: ON DELETE SET NULL on thumbnailAssetId", () => {
     const create = await jsonRequest(app, "POST", "/presentations", {
       title: "P8",
       thumbnailAssetId: thumb.id,
-      slides: [
-        { content: emptyContent([textElement("keep me"), modelElement(model.id)]) },
-      ],
+      slides: [{ content: emptyContent([textElement("keep me"), modelElement(model.id)]) }],
     });
     const { id } = (await create.json()) as { id: string };
     // Phase α の DELETE /assets を行を直接 DELETE することで模擬する

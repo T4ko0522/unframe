@@ -67,15 +67,11 @@ describe("TextElementSchema", () => {
   });
 
   it("rejects fontWeight outside the allowed enum", () => {
-    expect(
-      TextElementSchema.safeParse({ ...textBase, fontWeight: "ultra" }).success,
-    ).toBe(false);
+    expect(TextElementSchema.safeParse({ ...textBase, fontWeight: "ultra" }).success).toBe(false);
   });
 
   it("rejects textAlign outside the allowed enum", () => {
-    expect(
-      TextElementSchema.safeParse({ ...textBase, textAlign: "justify" }).success,
-    ).toBe(false);
+    expect(TextElementSchema.safeParse({ ...textBase, textAlign: "justify" }).success).toBe(false);
   });
 
   it("rejects negative fontSize", () => {
@@ -130,9 +126,7 @@ describe("Model / Image element schemas (response vs stored)", () => {
   });
 
   it("response ImageElementSchema rejects bad src URL", () => {
-    expect(
-      ImageElementSchema.safeParse({ ...imageBase, src: "not-a-url" }).success,
-    ).toBe(false);
+    expect(ImageElementSchema.safeParse({ ...imageBase, src: "not-a-url" }).success).toBe(false);
   });
 
   it("StoredImageElementSchema mirrors the input shape without src", () => {
@@ -156,21 +150,15 @@ describe("ShapeElementSchema", () => {
   });
 
   it("accepts an ellipse shape", () => {
-    expect(
-      ShapeElementSchema.safeParse({ ...shapeBase, shape: "ellipse" }).success,
-    ).toBe(true);
+    expect(ShapeElementSchema.safeParse({ ...shapeBase, shape: "ellipse" }).success).toBe(true);
   });
 
   it("rejects other shape variants", () => {
-    expect(
-      ShapeElementSchema.safeParse({ ...shapeBase, shape: "triangle" }).success,
-    ).toBe(false);
+    expect(ShapeElementSchema.safeParse({ ...shapeBase, shape: "triangle" }).success).toBe(false);
   });
 
   it("rejects negative strokeWidth", () => {
-    expect(
-      ShapeElementSchema.safeParse({ ...shapeBase, strokeWidth: -1 }).success,
-    ).toBe(false);
+    expect(ShapeElementSchema.safeParse({ ...shapeBase, strokeWidth: -1 }).success).toBe(false);
   });
 });
 
@@ -263,21 +251,17 @@ describe("SlideContentSchema (response)", () => {
   });
 
   it("rejects when background is missing", () => {
-    expect(
-      SlideContentSchema.safeParse({ elements: [], notes: "" }).success,
-    ).toBe(false);
+    expect(SlideContentSchema.safeParse({ elements: [], notes: "" }).success).toBe(false);
   });
 
   it("rejects when notes is missing", () => {
-    expect(
-      SlideContentSchema.safeParse({ elements: [], background: "#fff" }).success,
-    ).toBe(false);
+    expect(SlideContentSchema.safeParse({ elements: [], background: "#fff" }).success).toBe(false);
   });
 
   it("rejects when background is an empty string", () => {
-    expect(
-      SlideContentSchema.safeParse({ elements: [], background: "", notes: "" }).success,
-    ).toBe(false);
+    expect(SlideContentSchema.safeParse({ elements: [], background: "", notes: "" }).success).toBe(
+      false,
+    );
   });
 
   it("allows notes as empty string", () => {
@@ -292,7 +276,13 @@ describe("SlideContentSchema (response)", () => {
       notes: "memo",
       elements: [
         textBase,
-        { id: ID_B, type: "model", transform: identityTransform, assetId: ASSET_A, displayName: "R" },
+        {
+          id: ID_B,
+          type: "model",
+          transform: identityTransform,
+          assetId: ASSET_A,
+          displayName: "R",
+        },
         { id: ID_C, type: "image", transform: identityTransform, assetId: ASSET_A },
         {
           id: ID_D,

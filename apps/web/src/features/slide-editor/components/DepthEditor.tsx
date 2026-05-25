@@ -48,12 +48,13 @@ interface WorldPos {
 }
 
 function toWorld(el: SlideElement, tieBreaker = 0): WorldPos {
-  const cx = el.x + el.width / 2 - SLIDE_WIDTH / 2;
-  const cy = el.y + el.height / 2 - SLIDE_HEIGHT / 2;
+  const { position, scale } = el.transform;
+  const cx = position.x + scale.x / 2 - SLIDE_WIDTH / 2;
+  const cy = position.y + scale.y / 2 - SLIDE_HEIGHT / 2;
   return {
     x: cx / PX_PER_UNIT,
     y: -cy / PX_PER_UNIT,
-    z: el.z / PX_PER_UNIT + tieBreaker,
+    z: position.z / PX_PER_UNIT + tieBreaker,
   };
 }
 
@@ -69,7 +70,7 @@ export function DepthEditor({ slide }: Props) {
       return;
     }
     setTransformTarget(meshRegistry.current.get(selectedId) ?? null);
-  }, [selectedId, slide.elements]);
+  }, [selectedId, slide.content.elements]);
 
   function registerMesh(id: string, obj: Object3D | null) {
     if (obj) meshRegistry.current.set(id, obj);
@@ -98,7 +99,7 @@ export function DepthEditor({ slide }: Props) {
           shadow-camera-bottom={-15}
         />
 
-        <SlideStage background={slide.background} />
+        <SlideStage background={slide.content.background} />
         <Floor />
         <Grid
           args={[30, 30]}
@@ -112,7 +113,7 @@ export function DepthEditor({ slide }: Props) {
           infiniteGrid={false}
         />
 
-        {slide.elements.map((el, idx) => (
+        {slide.content.elements.map((el, idx) => (
           <ElementRenderer
             key={el.id}
             element={el}
@@ -132,13 +133,15 @@ export function DepthEditor({ slide }: Props) {
             onMouseDown={() => setOrbitEnabled(false)}
             onMouseUp={() => setOrbitEnabled(true)}
             onObjectChange={() => {
-              const baselineEl = slide.elements.find((e) => e.id === selectedId);
+              const baselineEl = slide.content.elements.find((e) => e.id === selectedId);
               if (!baselineEl) return;
               const base = toWorld(baselineEl, 0);
               transformTarget.position.x = base.x;
               transformTarget.position.y = base.y;
               const zPx = Math.round(transformTarget.position.z * PX_PER_UNIT);
-              if (zPx !== baselineEl.z) editorActions.updateElement(selectedId, { z: zPx });
+              if (zPx !== baselineEl.transform.position.z) {
+                editorActions.moveElement(selectedId, { z: zPx });
+              }
             }}
           />
         )}
@@ -225,6 +228,7 @@ function ElementRenderer({ element, orderIndex, register, onSelect }: ElementRen
     );
   }
   if (element.type === "image") {
+    if (!element.src) return null;
     return (
       <PlanarMesh
         element={element}
@@ -235,9 +239,16 @@ function ElementRenderer({ element, orderIndex, register, onSelect }: ElementRen
       />
     );
   }
+  if (!element.src) return null;
   return (
     <Suspense fallback={null}>
-      <ModelMesh element={element} position={world} register={register} onSelect={onSelect} />
+      <ModelMesh
+        element={element}
+        src={element.src}
+        position={world}
+        register={register}
+        onSelect={onSelect}
+      />
     </Suspense>
   );
 }
@@ -264,14 +275,14 @@ function PlanarMesh({ element, position, register, onSelect, textureSource }: Pl
     return () => register(null);
   }, [register]);
 
-  const widthU = element.width / PX_PER_UNIT;
-  const heightU = element.height / PX_PER_UNIT;
+  const widthU = element.transform.scale.x / PX_PER_UNIT;
+  const heightU = element.transform.scale.y / PX_PER_UNIT;
 
   return (
     <mesh
       ref={meshRef}
       position={[position.x, position.y, position.z]}
-      rotation={[0, 0, MathUtils.degToRad(element.rotation)]}
+      rotation={[0, 0, MathUtils.degToRad(element.transform.rotation.z)]}
       castShadow
       onClick={(e) => {
         e.stopPropagation();
@@ -296,8 +307,8 @@ function usePlanarTexture(source: TextureSource) {
 }
 
 function buildTextTexture(el: TextElement): CanvasTexture {
-  const w = Math.max(64, Math.round(el.width * 2));
-  const h = Math.max(64, Math.round(el.height * 2));
+  const w = Math.max(64, Math.round(el.transform.scale.x * 2));
+  const h = Math.max(64, Math.round(el.transform.scale.y * 2));
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
@@ -310,7 +321,7 @@ function buildTextTexture(el: TextElement): CanvasTexture {
     ctx.textBaseline = "top";
     ctx.textAlign = el.textAlign;
     const x = el.textAlign === "center" ? w / 2 : el.textAlign === "right" ? w - 8 : 8;
-    el.content.split("\n").forEach((line, i) => {
+    el.text.split("\n").forEach((line, i) => {
       ctx.fillText(line, x, i * fontSize * 1.15 + 4);
     });
   }
@@ -321,8 +332,8 @@ function buildTextTexture(el: TextElement): CanvasTexture {
 }
 
 function buildShapeTexture(el: ShapeElement): CanvasTexture {
-  const w = Math.max(64, Math.round(el.width));
-  const h = Math.max(64, Math.round(el.height));
+  const w = Math.max(64, Math.round(el.transform.scale.x));
+  const h = Math.max(64, Math.round(el.transform.scale.y));
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
@@ -366,17 +377,19 @@ function buildImageTexture(src: string): CanvasTexture {
 
 function ModelMesh({
   element,
+  src,
   position,
   register,
   onSelect,
 }: {
   element: ModelElement;
+  src: string;
   position: WorldPos;
   register: (obj: Object3D | null) => void;
   onSelect: () => void;
 }) {
   const groupRef = useRef<Object3D | null>(null);
-  const fbx = useFBX(element.src);
+  const fbx = useFBX(src);
 
   const { center, scale } = useMemo(() => {
     const box = new Box3().setFromObject(fbx);
@@ -384,25 +397,24 @@ function ModelMesh({
     box.getSize(size);
     const c = new Vector3();
     box.getCenter(c);
-    const widthU = Math.max(0.5, element.width / PX_PER_UNIT);
-    const heightU = Math.max(0.5, element.height / PX_PER_UNIT);
+    const widthU = Math.max(0.5, element.transform.scale.x / PX_PER_UNIT);
+    const heightU = Math.max(0.5, element.transform.scale.y / PX_PER_UNIT);
     const targetMax = Math.min(widthU, heightU) * 0.95;
     const maxDim = Math.max(size.x, size.y, size.z) || 1;
     return { center: c, scale: targetMax / maxDim };
-  }, [fbx, element.width, element.height]);
+  }, [fbx, element.transform.scale.x, element.transform.scale.y]);
 
   useEffect(() => {
     register(groupRef.current);
     return () => register(null);
   }, [register]);
 
-  const rot = element.modelRotation ?? { x: 0, y: 0, z: 0 };
+  const rot = element.transform.rotation;
 
   return (
     <group
       ref={groupRef}
       position={[position.x, position.y, position.z]}
-      rotation={[0, 0, MathUtils.degToRad(element.rotation)]}
       onClick={(e) => {
         e.stopPropagation();
         onSelect();

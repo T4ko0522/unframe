@@ -33,13 +33,15 @@ export function PlaneElement({ element, scale }: Props) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const [editingText, setEditingText] = useState(false);
 
+  const { position, rotation, scale: dim } = element.transform;
+
   const wrapperStyle: CSSProperties = {
     position: "absolute",
-    left: `${element.x * scale}px`,
-    top: `${element.y * scale}px`,
-    width: `${element.width * scale}px`,
-    height: `${element.height * scale}px`,
-    transform: `rotate(${element.rotation}deg)`,
+    left: `${position.x * scale}px`,
+    top: `${position.y * scale}px`,
+    width: `${dim.x * scale}px`,
+    height: `${dim.y * scale}px`,
+    transform: `rotate(${rotation.z}deg)`,
     transformOrigin: "center",
   };
 
@@ -49,13 +51,13 @@ export function PlaneElement({ element, scale }: Props) {
 
     const startX = e.clientX;
     const startY = e.clientY;
-    const elStartX = element.x;
-    const elStartY = element.y;
+    const elStartX = position.x;
+    const elStartY = position.y;
 
     function onMove(ev: PointerEvent) {
       const dx = (ev.clientX - startX) / scale;
       const dy = (ev.clientY - startY) / scale;
-      editorActions.updateElement(element.id, {
+      editorActions.moveElement(element.id, {
         x: Math.round(elStartX + dx),
         y: Math.round(elStartY + dy),
       });
@@ -74,7 +76,7 @@ export function PlaneElement({ element, scale }: Props) {
 
     const startX = e.clientX;
     const startY = e.clientY;
-    const start = { x: element.x, y: element.y, width: element.width, height: element.height };
+    const start = { x: position.x, y: position.y, width: dim.x, height: dim.y };
 
     function onMove(ev: PointerEvent) {
       const dx = (ev.clientX - startX) / scale;
@@ -91,11 +93,11 @@ export function PlaneElement({ element, scale }: Props) {
         height = Math.max(20, start.height - dy);
         y = start.y + (start.height - height);
       }
-      editorActions.updateElement(element.id, {
-        x: Math.round(x),
-        y: Math.round(y),
-        width: Math.round(width),
-        height: Math.round(height),
+      // 位置と寸法を同時に変えるので順番に dispatch (resize で undo を 1 つにまとめる必要は当面なし)
+      editorActions.moveElement(element.id, { x: Math.round(x), y: Math.round(y) });
+      editorActions.resizeElement(element.id, {
+        x: Math.round(width),
+        y: Math.round(height),
       });
     }
     function onUp() {
@@ -115,7 +117,7 @@ export function PlaneElement({ element, scale }: Props) {
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
     const startAngle = Math.atan2(e.clientY - cy, e.clientX - cx);
-    const startRotation = element.rotation;
+    const startRotation = rotation.z;
 
     function onMove(ev: PointerEvent) {
       const angle = Math.atan2(ev.clientY - cy, ev.clientX - cx);
@@ -123,7 +125,7 @@ export function PlaneElement({ element, scale }: Props) {
       let next = Math.round(startRotation + delta);
       next = ((next % 360) + 360) % 360;
       if (next > 180) next -= 360;
-      editorActions.updateElement(element.id, { rotation: next });
+      editorActions.rotateElement(element.id, { z: next });
     }
     function onUp() {
       window.removeEventListener("pointermove", onMove);
@@ -177,7 +179,7 @@ export function PlaneElement({ element, scale }: Props) {
             }}
           />
         )}
-        {element.type === "image" && (
+        {element.type === "image" && element.src && (
           <img
             src={element.src}
             alt={element.alt ?? ""}
@@ -185,14 +187,25 @@ export function PlaneElement({ element, scale }: Props) {
             className="h-full w-full object-cover"
           />
         )}
+        {element.type === "image" && !element.src && (
+          <div className="flex h-full w-full items-center justify-center rounded border border-dashed border-slate-300 bg-slate-50 text-[10px] text-slate-400">
+            画像なし
+          </div>
+        )}
         {element.type === "model" && (
           <div className="relative h-full w-full overflow-hidden rounded border border-dashed border-sky-300 bg-gradient-to-br from-sky-50/40 to-slate-50/40">
-            <ModelPreview3D
-              src={element.src}
-              rotation={element.modelRotation ?? { x: 0, y: 0, z: 0 }}
-              width={element.width}
-              height={element.height}
-            />
+            {element.src ? (
+              <ModelPreview3D
+                src={element.src}
+                rotation={element.transform.rotation}
+                width={element.transform.scale.x}
+                height={element.transform.scale.y}
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-[10px] text-sky-700">
+                モデル未読込
+              </div>
+            )}
             <div className="pointer-events-none absolute left-1 top-1 rounded bg-white/85 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 shadow-sm">
               {element.displayName}
             </div>
@@ -250,7 +263,7 @@ function TextBody({ element, scale, editing, onExitEdit }: TextBodyProps) {
   // children を書き戻さない (caret の飛び防止)
   useEffect(() => {
     if (editing && editableRef.current) {
-      editableRef.current.textContent = element.content;
+      editableRef.current.textContent = element.text;
       editableRef.current.focus();
       const sel = window.getSelection();
       if (sel) {
@@ -288,7 +301,7 @@ function TextBody({ element, scale, editing, onExitEdit }: TextBodyProps) {
         style={{ ...baseStyle, cursor: "text" }}
         onInput={(e) =>
           editorActions.updateElement(element.id, {
-            content: (e.currentTarget as HTMLDivElement).innerText,
+            text: (e.currentTarget as HTMLDivElement).innerText,
           })
         }
         onBlur={onExitEdit}
@@ -297,5 +310,5 @@ function TextBody({ element, scale, editing, onExitEdit }: TextBodyProps) {
     );
   }
 
-  return <div style={baseStyle}>{element.content}</div>;
+  return <div style={baseStyle}>{element.text}</div>;
 }

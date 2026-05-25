@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { editorActions, useEditorStore, useHistoryFlags } from "../store";
-import { createId, type SlideElement } from "../domain/presentation";
+import { createId, identityTransform, type SlideElement } from "../domain/presentation";
 import type { EditorMode } from "../store";
 
 const MODE_LABEL: Record<EditorMode, string> = {
@@ -23,15 +23,14 @@ export function EditorTopBar() {
 
   function addText() {
     const el: SlideElement = {
-      id: createId("text"),
+      id: createId(),
       type: "text",
-      x: 200,
-      y: 200,
-      z: 0,
-      width: 400,
-      height: 80,
-      rotation: 0,
-      content: "テキストを入力",
+      transform: {
+        position: { x: 200, y: 200, z: 0 },
+        rotation: { x: 0, y: 0, z: 0 },
+        scale: { x: 400, y: 80, z: 1 },
+      },
+      text: "テキストを入力",
       fontSize: 28,
       fontColor: "#1f2937",
       fontFamily: "Inter, sans-serif",
@@ -43,14 +42,13 @@ export function EditorTopBar() {
 
   function addRect() {
     const el: SlideElement = {
-      id: createId("shape"),
+      id: createId(),
       type: "shape",
-      x: 200,
-      y: 200,
-      z: 0,
-      width: 280,
-      height: 160,
-      rotation: 0,
+      transform: {
+        position: { x: 200, y: 200, z: 0 },
+        rotation: { x: 0, y: 0, z: 0 },
+        scale: { x: 280, y: 160, z: 1 },
+      },
       shape: "rectangle",
       fillColor: "#38bdf8",
       strokeColor: "transparent",
@@ -61,14 +59,13 @@ export function EditorTopBar() {
 
   function addEllipse() {
     const el: SlideElement = {
-      id: createId("shape"),
+      id: createId(),
       type: "shape",
-      x: 220,
-      y: 220,
-      z: 0,
-      width: 220,
-      height: 220,
-      rotation: 0,
+      transform: {
+        position: { x: 220, y: 220, z: 0 },
+        rotation: { x: 0, y: 0, z: 0 },
+        scale: { x: 220, y: 220, z: 1 },
+      },
       shape: "ellipse",
       fillColor: "#fb923c",
       strokeColor: "transparent",
@@ -85,18 +82,19 @@ export function EditorTopBar() {
     const file = e.target.files?.[0];
     if (!file) return;
     const url = URL.createObjectURL(file);
+    // MVP: blob URL を src に入れてローカル表示する。backend に永続化する経路は別 PR。
+    // assetId は UUID 必須 (contracts) なので createId() で採番。
     const el: SlideElement = {
-      id: createId("model"),
+      id: createId(),
       type: "model",
-      x: 360,
-      y: 220,
-      z: 0,
-      width: 320,
-      height: 240,
-      rotation: 0,
-      assetId: url,
-      src: url,
+      transform: {
+        position: { x: 360, y: 220, z: 0 },
+        rotation: { x: 0, y: 0, z: 0 },
+        scale: { x: 320, y: 240, z: 1 },
+      },
+      assetId: createId(),
       displayName: file.name,
+      src: url,
     };
     editorActions.addElement(el);
     e.target.value = "";
@@ -182,31 +180,31 @@ export function EditorTopBar() {
               </button>
               {sampleMenuOpen && (
                 <div className="absolute right-0 top-full z-50 mt-1 w-44 overflow-hidden rounded-md border border-slate-200 bg-white shadow-lg">
-                  {samples.map((s) => (
-                    <button
-                      key={s.src}
-                      type="button"
-                      className="block w-full px-3 py-1.5 text-left text-xs hover:bg-slate-50"
-                      onClick={() => {
-                        editorActions.addElement({
-                          id: createId("model"),
-                          type: "model",
-                          x: 360,
-                          y: 220,
-                          z: 0,
-                          width: 320,
-                          height: 240,
-                          rotation: 0,
-                          assetId: s.src,
-                          src: s.src,
-                          displayName: s.name,
-                        });
-                        setSampleMenuOpen(false);
-                      }}
-                    >
-                      {s.name}
-                    </button>
-                  ))}
+                  {samples.map((s) => {
+                    const transform = identityTransform();
+                    transform.position = { x: 360, y: 220, z: 0 };
+                    transform.scale = { x: 320, y: 240, z: 1 };
+                    return (
+                      <button
+                        key={s.src}
+                        type="button"
+                        className="block w-full px-3 py-1.5 text-left text-xs hover:bg-slate-50"
+                        onClick={() => {
+                          editorActions.addElement({
+                            id: createId(),
+                            type: "model",
+                            transform,
+                            assetId: createId(),
+                            displayName: s.name,
+                            src: s.src,
+                          });
+                          setSampleMenuOpen(false);
+                        }}
+                      >
+                        {s.name}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>

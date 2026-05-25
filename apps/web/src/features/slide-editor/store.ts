@@ -3,8 +3,13 @@
  *
  * - 状態の immutable 更新は immer middleware で行う
  * - SlideMutator は immer draft 上で mutate するインライン実装
- *   (proto の Pinia 版 useEditorStore と同じ振る舞いを React/zustand で再現)
  * - 各コマンドは HistoryManager を通じて実行され、Undo/Redo を可能にする
+ *
+ * 新スキーマでの設計判断:
+ *   - `Slide` は `{ id, content }` 構造。`content.elements` / `content.background` / `content.notes` を持つ
+ *   - `Slide.orderIndex` は **持たない**。並びは配列順=真理
+ *   - 要素の幾何更新は `moveElement` / `resizeElement` / `rotateElement` 専用 action 経由
+ *     (transform の部分更新で rotation/scale を失う事故を防ぐ)
  */
 
 import { useMemo } from "react";
@@ -14,14 +19,18 @@ import { useShallow } from "zustand/react/shallow";
 import { immer } from "zustand/middleware/immer";
 
 // snapshot (current() の戻り値) を undo 時に再挿入するとき、immer が再度
-// produce 内で order を書き換えるため、グローバルに autoFreeze を切る。
+// produce 内で書き換えるため、グローバルに autoFreeze を切る。
 setAutoFreeze(false);
+
 import {
   addElementCommand,
   addSlideCommand,
+  moveElementCommand,
   removeElementCommand,
   removeSlideCommand,
   reorderSlidesCommand,
+  resizeElementCommand,
+  rotateElementCommand,
   type SlideMutator,
   updateElementCommand,
 } from "./domain/commands";
@@ -31,8 +40,10 @@ import {
   type ElementId,
   type Presentation,
   type Slide,
+  type SlideContent,
   type SlideElement,
   type SlideId,
+  type Transform,
 } from "./domain/presentation";
 
 export type EditorMode = "plane" | "depth";
@@ -66,8 +77,8 @@ const mutator: SlideMutator = {
     setState((state) => {
       const slide = state.presentation?.slides.find((s) => s.id === slideId);
       if (!slide) return;
-      if (typeof atIndex === "number") slide.elements.splice(atIndex, 0, element);
-      else slide.elements.push(element);
+      if (typeof atIndex === "number") slide.content.elements.splice(atIndex, 0, element);
+      else slide.content.elements.push(element);
       state.selectedElementId = element.id;
     });
   },
@@ -76,13 +87,13 @@ const mutator: SlideMutator = {
     setState((state) => {
       const slide = state.presentation?.slides.find((s) => s.id === slideId);
       if (!slide) return;
-      const index = slide.elements.findIndex((e) => e.id === elementId);
+      const index = slide.content.elements.findIndex((e) => e.id === elementId);
       if (index === -1) return;
-      const removed = slide.elements[index];
+      const removed = slide.content.elements[index];
       if (!removed) return;
       // current() で draft proxy を確定スナップショットへ変換 (autoFreeze は OFF にしているため writable)
       snapshot = { element: current(removed) as SlideElement, index };
-      slide.elements.splice(index, 1);
+      slide.content.elements.splice(index, 1);
       if (state.selectedElementId === elementId) state.selectedElementId = null;
     });
     return snapshot;
@@ -92,7 +103,7 @@ const mutator: SlideMutator = {
     setState((state) => {
       const slide = state.presentation?.slides.find((s) => s.id === slideId);
       if (!slide) return;
-      const target = slide.elements.find((e) => e.id === elementId);
+      const target = slide.content.elements.find((e) => e.id === elementId);
       if (!target) return;
       before = current(target) as SlideElement;
       Object.assign(target, patch);
@@ -103,9 +114,6 @@ const mutator: SlideMutator = {
     setState((state) => {
       if (!state.presentation) return;
       state.presentation.slides.splice(atIndex, 0, slide);
-      state.presentation.slides.forEach((s, i) => {
-        s.order = i;
-      });
       state.currentSlideId = slide.id;
     });
   },
@@ -119,9 +127,6 @@ const mutator: SlideMutator = {
       if (!removed) return;
       snapshot = { slide: current(removed) as Slide, index };
       state.presentation.slides.splice(index, 1);
-      state.presentation.slides.forEach((s, i) => {
-        s.order = i;
-      });
       if (state.currentSlideId === slideId) {
         const fallback = state.presentation.slides[Math.max(0, index - 1)];
         state.currentSlideId = fallback?.id ?? null;
@@ -138,9 +143,6 @@ const mutator: SlideMutator = {
       state.presentation.slides = orderedIds
         .map((id) => lookup.get(id))
         .filter((s): s is Slide => Boolean(s));
-      state.presentation.slides.forEach((s, i) => {
-        s.order = i;
-      });
     });
     return previous;
   },
@@ -155,6 +157,10 @@ function bumpVersion() {
 function dispatch(command: Command) {
   history.execute(command);
   bumpVersion();
+}
+
+function emptyContent(): SlideContent {
+  return { background: "#ffffff", notes: "", elements: [] };
 }
 
 export const editorActions = {
@@ -193,28 +199,44 @@ export const editorActions = {
     if (!slideId) return;
     dispatch(removeElementCommand(mutator, slideId, elementId));
   },
+  /**
+   * 要素の transform 以外のプロパティを部分更新する。
+   * 位置 / 回転 / 拡縮の更新は `moveElement` / `resizeElement` / `rotateElement` を使うこと。
+   */
   updateElement(elementId: ElementId, patch: Partial<SlideElement>) {
     const slideId = getState().currentSlideId;
     if (!slideId) return;
     dispatch(updateElementCommand(mutator, slideId, elementId, patch));
   },
+  moveElement(elementId: ElementId, position: Partial<Transform["position"]>) {
+    const slideId = getState().currentSlideId;
+    if (!slideId) return;
+    dispatch(moveElementCommand(mutator, slideId, elementId, position));
+  },
+  resizeElement(elementId: ElementId, scale: Partial<Transform["scale"]>) {
+    const slideId = getState().currentSlideId;
+    if (!slideId) return;
+    dispatch(resizeElementCommand(mutator, slideId, elementId, scale));
+  },
+  rotateElement(elementId: ElementId, rotation: Partial<Transform["rotation"]>) {
+    const slideId = getState().currentSlideId;
+    if (!slideId) return;
+    dispatch(rotateElementCommand(mutator, slideId, elementId, rotation));
+  },
   /** スライドの非要素プロパティ (background / notes) を直接更新する (履歴は積まない) */
-  updateSlideMeta(slideId: SlideId, patch: Partial<Pick<Slide, "background" | "notes">>) {
+  updateSlideMeta(slideId: SlideId, patch: Partial<Pick<SlideContent, "background" | "notes">>) {
     setState((state) => {
       const slide = state.presentation?.slides.find((s) => s.id === slideId);
       if (!slide) return;
-      Object.assign(slide, patch);
+      Object.assign(slide.content, patch);
     });
   },
   addSlide() {
     const presentation = getState().presentation;
     if (!presentation) return;
     const slide: Slide = {
-      id: createId("slide"),
-      order: presentation.slides.length,
-      background: "#ffffff",
-      elements: [],
-      notes: "",
+      id: createId(),
+      content: emptyContent(),
     };
     dispatch(addSlideCommand(mutator, slide, presentation.slides.length));
   },
@@ -253,7 +275,7 @@ export function useSelectedElement(): SlideElement | null {
       if (!state.presentation || !state.currentSlideId || !state.selectedElementId) return null;
       const slide = state.presentation.slides.find((s) => s.id === state.currentSlideId);
       if (!slide) return null;
-      return slide.elements.find((e) => e.id === state.selectedElementId) ?? null;
+      return slide.content.elements.find((e) => e.id === state.selectedElementId) ?? null;
     }),
   );
 }

@@ -34,11 +34,7 @@ export function PropertyPanel() {
       </div>
       <div className="flex-1 overflow-y-auto px-4 py-4">
         {!el && slide && (
-          <SlideProperties
-            slideId={slide.id}
-            background={slide.content.background}
-            notes={slide.content.notes}
-          />
+          <SlideProperties slideId={slide.id} background={slide.background} notes={slide.notes} />
         )}
         {el && <ElementProperties element={el} isPlane={isPlane} />}
       </div>
@@ -95,16 +91,8 @@ function SlideProperties({
 }
 
 function ElementProperties({ element, isPlane }: { element: SlideElement; isPlane: boolean }) {
-  const { position, rotation, scale } = element.transform;
-
-  function move(patch: Partial<{ x: number; y: number; z: number }>) {
-    editorActions.moveElement(element.id, patch);
-  }
-  function resize(patch: Partial<{ x: number; y: number }>) {
-    editorActions.resizeElement(element.id, patch);
-  }
-  function rotate(patch: Partial<{ x: number; y: number; z: number }>) {
-    editorActions.rotateElement(element.id, patch);
+  function update(patch: Partial<SlideElement>) {
+    editorActions.updateElement(element.id, patch);
   }
 
   return (
@@ -125,54 +113,30 @@ function ElementProperties({ element, isPlane }: { element: SlideElement; isPlan
           Transform
         </div>
         <div className="grid grid-cols-2 gap-2 text-xs">
-          <label className="flex flex-col gap-1">
-            <span className="text-slate-500">X</span>
-            <input
-              type="number"
-              className="rounded border border-slate-200 px-2 py-1 disabled:bg-slate-50 disabled:text-slate-400"
-              disabled={!isPlane}
-              value={position.x}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => move({ x: asNum(e.target.value) })}
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-slate-500">Y</span>
-            <input
-              type="number"
-              className="rounded border border-slate-200 px-2 py-1 disabled:bg-slate-50 disabled:text-slate-400"
-              disabled={!isPlane}
-              value={position.y}
-              onChange={(e) => move({ y: asNum(e.target.value) })}
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-slate-500">幅</span>
-            <input
-              type="number"
-              className="rounded border border-slate-200 px-2 py-1 disabled:bg-slate-50 disabled:text-slate-400"
-              disabled={!isPlane}
-              value={scale.x}
-              onChange={(e) => resize({ x: asNum(e.target.value) })}
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-slate-500">高さ</span>
-            <input
-              type="number"
-              className="rounded border border-slate-200 px-2 py-1 disabled:bg-slate-50 disabled:text-slate-400"
-              disabled={!isPlane}
-              value={scale.y}
-              onChange={(e) => resize({ y: asNum(e.target.value) })}
-            />
-          </label>
+          {(["x", "y", "width", "height"] as const).map((key) => (
+            <label key={key} className="flex flex-col gap-1">
+              <span className="text-slate-500">
+                {key === "x" ? "X" : key === "y" ? "Y" : key === "width" ? "幅" : "高さ"}
+              </span>
+              <input
+                type="number"
+                className="rounded border border-slate-200 px-2 py-1 disabled:bg-slate-50 disabled:text-slate-400"
+                disabled={!isPlane}
+                value={element[key]}
+                onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                  update({ [key]: asNum(e.target.value) })
+                }
+              />
+            </label>
+          ))}
           <label className="col-span-2 flex flex-col gap-1">
             <span className="text-slate-500">回転 (deg)</span>
             <input
               type="number"
               className="rounded border border-slate-200 px-2 py-1 disabled:bg-slate-50 disabled:text-slate-400"
               disabled={!isPlane}
-              value={rotation.z}
-              onChange={(e) => rotate({ z: asNum(e.target.value) })}
+              value={element.rotation}
+              onChange={(e) => update({ rotation: asNum(e.target.value) })}
             />
           </label>
         </div>
@@ -192,7 +156,7 @@ function ElementProperties({ element, isPlane }: { element: SlideElement; isPlan
             奥行き (Z)
           </span>
           <span className={`font-mono text-xs ${!isPlane ? "text-sky-700" : "text-slate-500"}`}>
-            {position.z}
+            {element.z}
           </span>
         </div>
         <input
@@ -202,8 +166,8 @@ function ElementProperties({ element, isPlane }: { element: SlideElement; isPlan
           step={5}
           className="w-full disabled:cursor-not-allowed disabled:opacity-50"
           disabled={isPlane}
-          value={position.z}
-          onChange={(e) => move({ z: asNum(e.target.value) })}
+          value={element.z}
+          onChange={(e) => update({ z: asNum(e.target.value) })}
         />
         <div className="mt-1 flex justify-between text-[10px] text-slate-400">
           <span>奥</span>
@@ -214,14 +178,14 @@ function ElementProperties({ element, isPlane }: { element: SlideElement; isPlan
             <button
               type="button"
               className="rounded border border-sky-200 bg-white py-1 text-xs text-sky-700 hover:bg-sky-50"
-              onClick={() => move({ z: Math.max(Z_RANGE.min, position.z - 20) })}
+              onClick={() => update({ z: Math.max(Z_RANGE.min, element.z - 20) })}
             >
               奥へ -20
             </button>
             <button
               type="button"
               className="rounded border border-sky-200 bg-white py-1 text-xs text-sky-700 hover:bg-sky-50"
-              onClick={() => move({ z: Math.min(Z_RANGE.max, position.z + 20) })}
+              onClick={() => update({ z: Math.min(Z_RANGE.max, element.z + 20) })}
             >
               手前へ +20
             </button>
@@ -250,8 +214,8 @@ function TextProperties({ element }: { element: TextElement }) {
         <span className="text-slate-500">テキスト</span>
         <textarea
           className="mt-1 h-20 w-full resize-none rounded border border-slate-200 px-2 py-1"
-          value={element.text}
-          onChange={(e) => update({ text: e.target.value })}
+          value={element.content}
+          onChange={(e) => update({ content: e.target.value })}
         />
       </label>
       <div className="grid grid-cols-2 gap-2">
@@ -341,13 +305,11 @@ function ModelProperties({ element }: { element: ModelElement }) {
   function update(patch: Partial<ModelElement>) {
     editorActions.updateElement(element.id, patch);
   }
-  function rotate(patch: Partial<{ x: number; y: number; z: number }>) {
-    editorActions.rotateElement(element.id, patch);
+  const rot = element.modelRotation ?? { x: 0, y: 0, z: 0 };
+  function updateRot(axis: "x" | "y" | "z", value: number) {
+    update({ modelRotation: { ...rot, [axis]: value } });
   }
-  const rot = element.transform.rotation;
-  // model の `src` は backend が response で埋める read-only。ローカルファイルアップロード
-  // 経由だと blob URL になり、未設定のときは undefined になる。
-  const fileLabel = element.src ? (element.src.split("/").pop() ?? element.src) : "(未読込)";
+  const fileLabel = element.src.split("/").pop() ?? element.src;
 
   return (
     <section className="mt-5 space-y-3 text-xs">
@@ -384,7 +346,7 @@ function ModelProperties({ element }: { element: ModelElement }) {
                 step={1}
                 className="w-full"
                 value={rot[axis]}
-                onChange={(e) => rotate({ [axis]: asNum(e.target.value) })}
+                onChange={(e) => updateRot(axis, asNum(e.target.value))}
               />
             </label>
           ))}
@@ -392,7 +354,7 @@ function ModelProperties({ element }: { element: ModelElement }) {
         <button
           type="button"
           className="mt-2 w-full rounded border border-slate-200 bg-white py-1 text-[11px] text-slate-600 hover:bg-slate-50"
-          onClick={() => rotate({ x: 0, y: 0, z: 0 })}
+          onClick={() => update({ modelRotation: { x: 0, y: 0, z: 0 } })}
         >
           向きをリセット
         </button>

@@ -77,95 +77,59 @@ contracts ブランチが固まると、以下の型が `@unframe/contracts/api`
 
 ### 4.1 Vec3 / Transform / SlideElement
 
-> **重要 (実装確定時の改訂)**: `image` / `model` の `src?` は、当初の単一型 (`ImageElement` に `src?` を直付け) ではなく、**Stored (write/DB) と Response (read) の二系統スキーマ**で表現することに確定した。`src` は backend が response 組み立て時に `storage.getPublicUrl()` で補完する read-only フィールドで、**型レベルで** write 経路に漏れない作りになっている。web 側は read で `SlideElement` / `SlideContent` を受け、write で `StoredSlideElement` / `StoredSlideContent` を送る。`omit("src")` ヘルパは不要 (Stored 型を直接組み立てればよい)。
-
 ```ts
 // packages/contracts/src/api/slide-content.ts (確定スキーマ)
 type Vec3 = { x: number; y: number; z: number };
 type Transform = { position: Vec3; rotation: Vec3; scale: Vec3 };
 
 type TextElement = {
-  id: string;                // uuid
+  id: string; // uuid
   type: "text";
   transform: Transform;
   text: string;
-  fontSize: number;          // positive
-  fontColor: string;         // CSS color (min length 1)
-  fontFamily: string;        // min length 1
+  fontSize: number;
+  fontColor: string;     // CSS color
+  fontFamily: string;
   fontWeight: "normal" | "bold";
   textAlign: "left" | "center" | "right";
 };
 
-// --- image / model は Stored (write/DB) と Response (read) の二系統 ---
-// 共通フィールドを Core として共有し、Response 系のみ read-only `src?: string` を持つ。
-// この分離により「`src` は backend がレスポンスで埋める」が型で強制される。
-
-type StoredImageElement = {
-  id: string;                // uuid
+type ImageElement = {
+  id: string;
   type: "image";
   transform: Transform;
-  assetId: string;           // uuid
+  assetId: string;       // uuid
   alt?: string;
+  src?: string;          // read-only: backend がレスポンスで埋める。write 時は送らない
 };
-type ImageElement = StoredImageElement & { src?: string /* http(s) URL */ };
 
-type StoredModelElement = {
-  id: string;                // uuid
+type ModelElement = {
+  id: string;
   type: "model";
   transform: Transform;
-  assetId: string;           // uuid
+  assetId: string;
   displayName: string;
+  src?: string;          // 同上 read-only
 };
-type ModelElement = StoredModelElement & { src?: string /* http(s) URL */ };
 
 type ShapeElement = {
-  id: string;                // uuid
+  id: string;
   type: "shape";
   transform: Transform;
   shape: "rectangle" | "ellipse";
-  fillColor: string;         // min length 1
-  strokeColor: string;       // min length 1
-  strokeWidth: number;       // nonnegative
+  fillColor: string;
+  strokeColor: string;
+  strokeWidth: number;
 };
 
-// --- discriminated union も二系統 ---
-// 読み取り (GET /presentations/:id 等) で使う型
-type SlideElement =
-  | TextElement
-  | ModelElement
-  | ImageElement
-  | ShapeElement;
+type SlideElement = TextElement | ImageElement | ModelElement | ShapeElement;
 
-// 書き込み (POST / PUT body の slides[].content.elements[]) で使う型
-type StoredSlideElement =
-  | TextElement
-  | StoredModelElement
-  | StoredImageElement
-  | ShapeElement;
-
-// --- SlideContent も同じ理由で二系統 ---
-type SlideContent = {            // response 用
+type SlideContent = {
   elements: SlideElement[];
-  background: string;            // CSS color, default "#ffffff"
-  notes: string;                 // default ""
-};
-
-type StoredSlideContent = {      // write 入力 / DB jsonb 永続化形
-  elements: StoredSlideElement[];
-  background: string;
-  notes: string;
+  background: string;    // CSS color, default "#ffffff"
+  notes: string;         // default ""
 };
 ```
-
-#### web 側での使い分け早見表
-
-| 場面 | 使う型 | 備考 |
-|---|---|---|
-| `GET /presentations/:id` の response パース | `Presentation` (内部に `SlideContent`) | `image` / `model` 要素は `src` 付きで返る可能性あり |
-| store にロードする内部表現 | 任意 (`SlideContent` をそのまま保持 or 自前 ViewModel に詰め替え) | `src` をプレビュー描画にそのまま使える |
-| `POST /presentations` の body | `StoredSlideContent` を含む `slides[]` (省略可) | `slides` を省略するとサーバが空 1 枚を自動生成 |
-| `PUT /presentations/:id` の body | `slides?: { content: StoredSlideContent }[]` | 全置換セマンティクス。`src` は型レベルで送れない |
-| MR 配信用 (`GET /presentations/:id/manifest`) | manifest 専用シェイプ (`asset` を埋め込んだ別形) | §4.3 とは別の最終形。web からは読まない |
 
 ### 4.2 Presentation
 

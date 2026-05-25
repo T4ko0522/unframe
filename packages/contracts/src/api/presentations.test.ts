@@ -51,7 +51,10 @@ describe("CreatePresentationRequestSchema", () => {
   it("accepts multiple slides", () => {
     const result = CreatePresentationRequestSchema.safeParse({
       title: "Demo",
-      slides: [{ content: emptyContent }, { content: { ...emptyContent, notes: "second" } }],
+      slides: [
+        { content: emptyContent },
+        { content: { ...emptyContent, notes: "second" } },
+      ],
     });
     expect(result.success).toBe(true);
   });
@@ -104,9 +107,9 @@ describe("UpdatePresentationRequestSchema", () => {
   });
 
   it("accepts thumbnailAssetId: null (to clear)", () => {
-    expect(UpdatePresentationRequestSchema.safeParse({ thumbnailAssetId: null }).success).toBe(
-      true,
-    );
+    expect(
+      UpdatePresentationRequestSchema.safeParse({ thumbnailAssetId: null }).success,
+    ).toBe(true);
   });
 
   it("accepts a slides-only update", () => {
@@ -140,7 +143,9 @@ describe("UpdatePresentationRequestSchema", () => {
   });
 
   it("rejects an empty slides array", () => {
-    expect(UpdatePresentationRequestSchema.safeParse({ slides: [] }).success).toBe(false);
+    expect(
+      UpdatePresentationRequestSchema.safeParse({ slides: [] }).success,
+    ).toBe(false);
   });
 });
 

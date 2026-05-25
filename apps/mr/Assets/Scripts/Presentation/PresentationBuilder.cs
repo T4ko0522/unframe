@@ -3,6 +3,8 @@ using UnityEngine;
 public class PresentationBuilder : MonoBehaviour
 {
     [SerializeField] private TextElementFactory textElementFactory;
+    [SerializeField] private ImageElementFactory imageElementFactory;
+    [SerializeField] private ModelElementFactory modelElementFactory;
     [SerializeField] private SlideController slideController;
 
     private BuiltPresentation currentBuiltPresentation;

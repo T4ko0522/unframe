@@ -10,27 +10,43 @@
           "type": "text",
           "id": "22222222-2222-4222-8222-222222222222",
           "transform": {
-            "position": { "x": 0, "y": 1.5, "z": 2 },
+            "position": { "x": 0, "y": 1.8, "z": 2 },
             "rotation": { "x": 0, "y": 180, "z": 0 },
             "scale": { "x": 1, "y": 1, "z": 1 }
           },
           "text": "Slide 1"
-        }
-      ]
-    },
-    {
-      "id": "33333333-3333-4333-8333-333333333333",
-      "orderIndex": 1,
-      "elements": [
+        },
         {
-          "type": "text",
-          "id": "44444444-4444-4444-8444-444444444444",
+          "type": "image",
+          "id": "33333333-3333-4333-8333-333333333333",
           "transform": {
-            "position": { "x": 0, "y": 1.5, "z": 2 },
+            "position": { "x": -1.2, "y": 1.1, "z": 2 },
             "rotation": { "x": 0, "y": 180, "z": 0 },
             "scale": { "x": 1, "y": 1, "z": 1 }
           },
-          "text": "Slide 2"
+          "asset": {
+            "assetId": "aaaaaaaa-1111-4222-8333-444455556666",
+            "url": "",
+            "filename": "sample.png",
+            "mimeType": "image/png",
+            "sizeBytes": 2048
+          }
+        },
+        {
+          "type": "model",
+          "id": "44444444-4444-4444-8444-444444444444",
+          "transform": {
+            "position": { "x": 1.2, "y": 1.1, "z": 2 },
+            "rotation": { "x": 0, "y": 45, "z": 0 },
+            "scale": { "x": 0.5, "y": 0.5, "z": 0.5 }
+          },
+          "asset": {
+            "assetId": "bbbbbbbb-1111-4222-8333-444455556666",
+            "url": "",
+            "filename": "sample.fbx",
+            "mimeType": "application/octet-stream",
+            "sizeBytes": 4096
+          }
         }
       ]
     }

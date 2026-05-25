@@ -33,12 +33,12 @@ export function PlaneEditor({ slide }: Props) {
 
   // Z 値が大きい (= 手前) ほど後で描画 / model は常に最前面
   const sortedElements = useMemo<SlideElement[]>(() => {
-    return [...slide.elements].sort((a, b) => {
+    return [...slide.content.elements].sort((a, b) => {
       if (a.type === "model" && b.type !== "model") return 1;
       if (a.type !== "model" && b.type === "model") return -1;
-      return a.z - b.z;
+      return a.transform.position.z - b.transform.position.z;
     });
-  }, [slide.elements]);
+  }, [slide.content.elements]);
 
   function clearSelection() {
     editorActions.selectElement(null);
@@ -58,7 +58,7 @@ export function PlaneEditor({ slide }: Props) {
           style={{
             width: `${SLIDE_WIDTH * scale}px`,
             height: `${SLIDE_HEIGHT * scale}px`,
-            background: slide.background,
+            background: slide.content.background,
           }}
           onPointerDown={(e) => {
             if (e.target === e.currentTarget) clearSelection();

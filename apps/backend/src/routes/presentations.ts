@@ -128,10 +128,7 @@ interface SlideRow {
   content: StoredSlideContent;
 }
 
-async function loadPresentationHeader(
-  db: DB,
-  id: string,
-): Promise<PresentationHeaderRow | null> {
+async function loadPresentationHeader(db: DB, id: string): Promise<PresentationHeaderRow | null> {
   const rows = await db
     .select({
       id: presentations.id,
@@ -225,11 +222,7 @@ export const presentationsApp = new OpenAPIHono<AppEnv>()
     const assetIds: string[] = [];
     for (const s of slidesInput) assetIds.push(...collectElementAssetIds(s.content));
     if (body.thumbnailAssetId) assetIds.push(body.thumbnailAssetId);
-    await verifyAssetsExist(
-      db,
-      assetIds,
-      "slides[].content.elements[].assetId / thumbnailAssetId",
-    );
+    await verifyAssetsExist(db, assetIds, "slides[].content.elements[].assetId / thumbnailAssetId");
 
     const presentationId = await db.transaction(async (tx) => {
       const [pres] = await tx
@@ -266,11 +259,7 @@ export const presentationsApp = new OpenAPIHono<AppEnv>()
       for (const s of body.slides) assetIds.push(...collectElementAssetIds(s.content));
     }
     if (body.thumbnailAssetId) assetIds.push(body.thumbnailAssetId);
-    await verifyAssetsExist(
-      db,
-      assetIds,
-      "slides[].content.elements[].assetId / thumbnailAssetId",
-    );
+    await verifyAssetsExist(db, assetIds, "slides[].content.elements[].assetId / thumbnailAssetId");
 
     await db.transaction(async (tx) => {
       const presentationPatch: {

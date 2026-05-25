@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { PresentationListResponseSchema, PresentationSchema } from "@unframe/contracts/api";
-import { presentations, slides } from "@unframe/contracts/db";
+import { assets as assetsTable, presentations, slides } from "@unframe/contracts/db";
 import { createTestApp, jsonRequest } from "../../test/app";
 import { createFakeStorage, type FakeStorage } from "../../test/fake-storage";
 import {
@@ -406,12 +406,68 @@ describe("P8: ON DELETE SET NULL on thumbnailAssetId", () => {
     });
     const { id } = (await create.json()) as { id: string };
     // Phase α の DELETE /assets を行を直接 DELETE することで模擬する
-    const { assets: assetsTable } = await import("@unframe/contracts/db");
     await db.delete(assetsTable).where(eq(assetsTable.id, thumb.id));
     const res = await jsonRequest(app, "GET", `/presentations/${id}`);
     expect(res.status).toBe(200);
     const body = PresentationSchema.parse(await res.json());
     expect(body.thumbnailUrl).toBeNull();
     expect(body.slides[0]?.content.elements).toHaveLength(2);
+  });
+});
+
+describe("FIX-C: GET returns 404 when slide rows are absent", () => {
+  it("returns 404 (not 500) if slides have been removed out-of-band", async () => {
+    const create = await jsonRequest(app, "POST", "/presentations", {
+      title: "Stale",
+      slides: [{ content: emptyContent([textElement("hi")]) }],
+    });
+    const { id } = (await create.json()) as { id: string };
+    // 並行 PUT (DELETE→INSERT) の中間や DB の外部操作で slides が消えた状態を模倣
+    await db.delete(slides).where(eq(slides.presentationId, id));
+    const res = await jsonRequest(app, "GET", `/presentations/${id}`);
+    expect(res.status).toBe(404);
+    const body = (await res.json()) as { error: { code: string } };
+    expect(body.error.code).toBe("not_found");
+  });
+});
+
+describe("FIX-E: GET surfaces a 500 when a content asset has been deleted", () => {
+  it("throws internal_error if an image / model assetId no longer resolves", async () => {
+    const model = await insertAsset(db);
+    const create = await jsonRequest(app, "POST", "/presentations", {
+      title: "Dangling",
+      slides: [{ content: emptyContent([modelElement(model.id)]) }],
+    });
+    const { id } = (await create.json()) as { id: string };
+    // assets を直接 DELETE: slides.content.assetId は FK ではなく JSON 上の参照のため宙吊りになる
+    await db.delete(assetsTable).where(eq(assetsTable.id, model.id));
+    const res = await jsonRequest(app, "GET", `/presentations/${id}`);
+    expect(res.status).toBe(500);
+    const body = (await res.json()) as { error: { code: string } };
+    expect(body.error.code).toBe("internal_error");
+  });
+});
+
+describe("FIX-F: GET normalises legacy slide JSON missing background / notes", () => {
+  it("returns sensible defaults when the stored row predates the new schema", async () => {
+    // presentation 行は API 経由で作成し、slides 行だけを旧形 (elements のみ) で差し替える
+    const create = await jsonRequest(app, "POST", "/presentations", {
+      title: "Legacy",
+      slides: [{ content: emptyContent([textElement("seed")]) }],
+    });
+    const { id } = (await create.json()) as { id: string };
+    await db.delete(slides).where(eq(slides.presentationId, id));
+    await db.execute(
+      sql`INSERT INTO slides (presentation_id, order_index, content) VALUES (${id}, 0, ${sql.raw(
+        `'${JSON.stringify({ elements: [] })}'::jsonb`,
+      )})`,
+    );
+    const res = await jsonRequest(app, "GET", `/presentations/${id}`);
+    expect(res.status).toBe(200);
+    const body = PresentationSchema.parse(await res.json());
+    expect(body.slides).toHaveLength(1);
+    expect(body.slides[0]?.content.background).toBe("#ffffff");
+    expect(body.slides[0]?.content.notes).toBe("");
+    expect(body.slides[0]?.content.elements).toEqual([]);
   });
 });

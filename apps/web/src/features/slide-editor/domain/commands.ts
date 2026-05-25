@@ -1,12 +1,28 @@
 /**
- * スライド要素に対する具体コマンド
+ * スライド要素 / スライドに対する具体コマンド
  *
- * すべてのコマンドはストアの mutate 関数経由で状態を変更する。
- * これにより、状態ストアと HistoryManager を疎結合に保ちつつ Undo/Redo を実現する。
+ * すべてのコマンドは `SlideMutator` を経由して状態を変更する。これによりストアの実装と
+ * `HistoryManager` を疎結合に保ち、Undo/Redo を実現する。
+ *
+ * 新スキーマ (transform: Vec3) に合わせて、要素の幾何更新は次の 3 つの専用コマンドに分けた。
+ *   - moveElementCommand:   transform.position を partial 更新
+ *   - resizeElementCommand: transform.scale    を partial 更新
+ *   - rotateElementCommand: transform.rotation を partial 更新
+ * これらは前の transform を取得して深くマージするので、呼び出し側が rotation/scale を
+ * 書き忘れて失う事故を防ぐ。
+ * transform 以外の属性 (text / fontSize / fillColor / assetId 等) は
+ * `updateElementCommand` の shallow patch 経路を使う。
  */
 
 import type { Command } from "./history";
-import type { ElementId, Slide, SlideElement, SlideId } from "./presentation";
+import {
+  type ElementId,
+  type Slide,
+  type SlideElement,
+  type SlideId,
+  type Transform,
+  mergeTransform,
+} from "./presentation";
 
 export interface SlideMutator {
   insertElement(slideId: SlideId, element: SlideElement, atIndex?: number): void;
@@ -14,6 +30,12 @@ export interface SlideMutator {
     slideId: SlideId,
     elementId: ElementId,
   ): { element: SlideElement; index: number } | null;
+  /**
+   * 浅い merge で要素を部分更新する。`transform` を含めても良いが、その場合は
+   * `transform` 全体を呼び出し側で組み立てる必要がある。位置 / 回転 / 拡縮の
+   * 部分更新は `move/resize/rotate` 系コマンドを使うこと。
+   * 戻り値は patch 適用前のスナップショット (Undo 用)。
+   */
   updateElement(
     slideId: SlideId,
     elementId: ElementId,
@@ -55,6 +77,10 @@ export function removeElementCommand(
   };
 }
 
+/**
+ * 要素の transform 以外のプロパティを shallow merge で更新する汎用コマンド。
+ * UI 側からは `editorActions.updateElement(id, { text: "x" })` のように使う。
+ */
 export function updateElementCommand<T extends SlideElement>(
   mutator: SlideMutator,
   slideId: SlideId,
@@ -65,7 +91,7 @@ export function updateElementCommand<T extends SlideElement>(
   return {
     label: "update element",
     execute: () => {
-      const before = mutator.updateElement(slideId, elementId, patch);
+      const before = mutator.updateElement(slideId, elementId, patch as Partial<SlideElement>);
       if (before && previous === null) {
         previous = pickKeys(before, Object.keys(patch) as (keyof SlideElement)[]);
       }
@@ -74,6 +100,65 @@ export function updateElementCommand<T extends SlideElement>(
       if (previous) mutator.updateElement(slideId, elementId, previous);
     },
   };
+}
+
+function transformCommand(
+  mutator: SlideMutator,
+  slideId: SlideId,
+  elementId: ElementId,
+  label: string,
+  build: (current: Transform) => Transform,
+): Command {
+  let previous: Transform | null = null;
+  return {
+    label,
+    execute: () => {
+      // 空 patch を投げてスナップショットだけ取り、build() で次の transform を組み立てる
+      const before = mutator.updateElement(slideId, elementId, {});
+      if (!before) return;
+      if (previous === null) previous = before.transform;
+      const next = build(before.transform);
+      mutator.updateElement(slideId, elementId, { transform: next } as Partial<SlideElement>);
+    },
+    undo: () => {
+      if (previous) {
+        mutator.updateElement(slideId, elementId, { transform: previous } as Partial<SlideElement>);
+      }
+    },
+  };
+}
+
+export function moveElementCommand(
+  mutator: SlideMutator,
+  slideId: SlideId,
+  elementId: ElementId,
+  position: Partial<Transform["position"]>,
+): Command {
+  return transformCommand(mutator, slideId, elementId, "move element", (current) =>
+    mergeTransform(current, { position }),
+  );
+}
+
+export function resizeElementCommand(
+  mutator: SlideMutator,
+  slideId: SlideId,
+  elementId: ElementId,
+  scale: Partial<Transform["scale"]>,
+): Command {
+  return transformCommand(mutator, slideId, elementId, "resize element", (current) =>
+    mergeTransform(current, { scale }),
+  );
+}
+
+export function rotateElementCommand(
+  mutator: SlideMutator,
+  slideId: SlideId,
+  elementId: ElementId,
+  rotation: Partial<Transform["rotation"]>,
+): Command {
+  return transformCommand(mutator, slideId, elementId, "rotate element", (current) =>
+    mergeTransform(current, { rotation }),
+  );
 }
 
 export function addSlideCommand(mutator: SlideMutator, slide: Slide, atIndex: number): Command {

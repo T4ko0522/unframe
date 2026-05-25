@@ -11,6 +11,8 @@
 node = "22"
 pnpm = "9.15.0"
 just = "1"
+dotnet = "8"
+powershell = "7"
 
 [env]
 # pnpm の global install を mise 配下に閉じ込めて副作用を防ぐ

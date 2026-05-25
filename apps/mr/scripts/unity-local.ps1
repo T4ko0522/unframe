@@ -1,4 +1,4 @@
-# Unity ローカル実行ラッパー (Windows / PowerShell)
+﻿# Unity ローカル実行ラッパー (Windows / PowerShell)
 #
 # CI (.github/workflows/unity.yml) と等価のテスト・ビルドを、ローカルの
 # Unity Hub にインストール済みエディタで実行する。CI で叩く GameCI の

@@ -9,22 +9,24 @@ import { schema } from "@unframe/contracts/db";
  */
 export type DB = PgDatabase<PgQueryResultHKT, typeof schema>;
 
-let cachedClient: { url: string; client: postgres.Sql } | null = null;
-
 /**
- * Worker isolate ごとにキャッシュする postgres-js クライアント。
+ * リクエストごとに postgres-js クライアントを生成する。
  *
- * `prepare: false` は必須。Supabase の Supavisor pooler は transaction mode で
- * 動作しており、prepared statement と非互換のため。Workers + Supabase で
- * もっとも踏みやすい footgun (ADR-0002 §8)。
+ * Cloudflare Workers では I/O オブジェクト (TCP socket / streams) を request handler
+ * を跨いで共有できない (「Cannot perform I/O on behalf of a different request」)。
+ * postgres-js の socket も例外ではないので、module-level キャッシュは禁忌。
+ * 接続は Supabase の Supavisor pooler (transaction mode / port 6543) を経由するので
+ * 短命接続の作り捨てで問題ない。
+ *
+ * `prepare: false` は必須。Supabase の Supavisor pooler は prepared statement と
+ * 非互換のため (ADR-0002 §8)。
  */
 export function createDb(url: string): DB {
-  if (!cachedClient || cachedClient.url !== url) {
-    cachedClient = { url, client: postgres(url, { prepare: false }) };
-  }
-  return drizzle(cachedClient.client, { schema, casing: "snake_case" });
+  const client = postgres(url, { prepare: false, max: 1 });
+  return drizzle(client, { schema, casing: "snake_case" });
 }
 
 export function resetDbCache(): void {
-  cachedClient = null;
+  // モジュールレベルのキャッシュは持たなくなったため no-op。
+  // 既存のテスト互換のためエクスポートは残す。
 }

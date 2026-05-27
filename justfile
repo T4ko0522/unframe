@@ -68,8 +68,6 @@ cs-fmt:
 pack:
     vp run -r pack
 
-# === DB (ローカル Postgres + Drizzle) ===
-
 # DB スキーマ変更からマイグレーション SQL を生成 (packages/contracts/src/db/schema.ts → apps/backend/drizzle/)
 db-generate:
     pnpm --filter ./apps/backend db:generate

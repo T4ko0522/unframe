@@ -50,9 +50,10 @@ KPI やカバレッジ目標がチケット側で指定された場合、**達�
 
 ```bash
 just bootstrap   # mise install + vp env off + vp install
-just db-up       # ローカル Postgres を docker で起動
-just db-migrate  # apps/backend/drizzle/ のマイグレーションを適用
+just db-migrate  # Supabase Postgres に apps/backend/drizzle/ のマイグレーションを適用
 ```
+
+> DB 本体は Supabase Postgres を使用するため、ローカルで Postgres を立てる必要はありません (ADR-0002)。
 
 詳細は [`README.md`](./README.md) を参照。
 

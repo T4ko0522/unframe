@@ -13,7 +13,7 @@ export const ErrorCodeSchema = z
   .openapi("ErrorCode", {
     description:
       "API エラー種別。HTTP ステータスとは別軸で、クライアントが分岐に使う安定識別子。" +
-      "対応表は docs/api/backend-responses.md 「共通エラー形」を参照。",
+      "対応表は docs/api/endpoints.md 「共通エラー形」を参照。",
     example: "validation_error",
   });
 

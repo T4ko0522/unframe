@@ -19,7 +19,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "openapi:gen": "tsx scripts/gen-openapi.ts",
+    "openapi:check": "tsx scripts/gen-openapi.ts --check"
   },
   "dependencies": {
     "@hono/zod-openapi": "^0.18.3",
@@ -38,6 +40,7 @@
     "@vitest/coverage-v8": "4.1.5",
     "dotenv": "^16.4.5",
     "drizzle-kit": "^0.30.1",
+    "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "catalog:",
     "wrangler": "^3.114.0"

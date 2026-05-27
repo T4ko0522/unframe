@@ -6,28 +6,30 @@ import { useCreatePresentationMutation } from "./api/useCreatePresentationMutati
  * /editor/new — マウント時に POST /presentations を 1 回だけ投げ、返ってきた id で
  * /editor/:presentationId へ replace 遷移する。サーバが空 1 枚スライドを自動生成する
  * (handover §4.3) ので、web からは title だけ送れば編集状態に入れる。
+ *
+ * 実装ノート: React 18+ の StrictMode (dev) では mount→fake-unmount→remount が起きる。
+ * このとき `mutate(input, { onSuccess })` の per-call コールバックは捨てられ、navigate が
+ * 発火しない。そのため遷移は **hook-level** の onSuccess (useCreatePresentationMutation
+ * のオプションで指定) でやる。triggered ref は restored across the strict-mode cycle で
+ * 二重 mutate を防ぐ。
  */
 export default function NewPresentationPage() {
   const navigate = useNavigate();
-  const mutation = useCreatePresentationMutation();
   const triggered = useRef(false);
+  const mutation = useCreatePresentationMutation({
+    onCreated: (id) => {
+      navigate({
+        to: "/editor/$presentationId",
+        params: { presentationId: id },
+        replace: true,
+      });
+    },
+  });
 
   useEffect(() => {
-    // StrictMode で useEffect が二度走るため、createPresentation を多重発火させないガード
     if (triggered.current) return;
     triggered.current = true;
-    mutation.mutate(
-      { title: "Untitled" },
-      {
-        onSuccess: ({ id }) => {
-          navigate({
-            to: "/editor/$presentationId",
-            params: { presentationId: id },
-            replace: true,
-          });
-        },
-      },
-    );
+    mutation.mutate({ title: "Untitled" });
     // mount 時 1 回だけ
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -46,22 +48,9 @@ export default function NewPresentationPage() {
             type="button"
             className="rounded border border-slate-300 bg-white px-3 py-1.5 text-xs hover:bg-slate-100"
             onClick={() => {
-              triggered.current = false;
+              triggered.current = true; // 再試行 mutate も多重発火させない
               mutation.reset();
-              // 次の effect で再試行されるよう state を進める。明示再呼び出しでも良いが、
-              // mutate を直接呼ぶ方が確実。
-              mutation.mutate(
-                { title: "Untitled" },
-                {
-                  onSuccess: ({ id }) => {
-                    navigate({
-                      to: "/editor/$presentationId",
-                      params: { presentationId: id },
-                      replace: true,
-                    });
-                  },
-                },
-              );
+              mutation.mutate({ title: "Untitled" });
             }}
           >
             再試行

@@ -1,3 +1,5 @@
+import "./_openapi-init";
+
 export * from "./health";
 export * from "./common";
 export * from "./slide-content";

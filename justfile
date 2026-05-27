@@ -58,15 +58,15 @@ fmt:
 test:
     vp test
 
+# === MR / Unity static CI ===
+
+cs-fmt:
+    dotnet format whitespace --folder apps/mr/Assets --verify-no-changes;
+
 # === ライブラリビルド (packages/contracts/ 等) ===
 
 pack:
     vp run -r pack
-
-# === DB (Supabase / Drizzle) ===
-# DB 本体は Supabase Postgres を使用する (ADR-0002)。
-# ローカル Postgres コンテナは廃止済み。以下のレシピは drizzle-kit を
-# 介して Supabase 側に対して migration / studio を実行する。
 
 # DB スキーマ変更からマイグレーション SQL を生成 (packages/contracts/src/db/schema.ts → apps/backend/drizzle/)
 db-generate:

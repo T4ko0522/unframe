@@ -61,13 +61,16 @@ export const InitAssetResponseSchema = z
       description: "発行されたアセット ID。以後 presentation の参照 (`assetId`) で使う。",
       example: "3f8a0c0a-1111-4222-8333-444455556666",
     }),
-    uploadUrl: z.string().url().openapi({
-      description:
-        "Supabase Storage への signed upload URL。クライアントはこの URL に対して " +
-        "Worker を経由せず直接 PUT する。",
-      example:
-        "https://placeholder.supabase.co/storage/v1/upload/sign/assets/3f8a0c0a-1111-4222-8333-444455556666.fbx?token=...",
-    }),
+    uploadUrl: z
+      .string()
+      .url()
+      .openapi({
+        description:
+          "Supabase Storage への signed upload URL。クライアントはこの URL に対して " +
+          "Worker を経由せず直接 PUT する。",
+        example:
+          "https://placeholder.supabase.co/storage/v1/upload/sign/assets/3f8a0c0a-1111-4222-8333-444455556666.fbx?token=...",
+      }),
     expiresAt: z.string().datetime({ offset: true }).openapi({
       description: "uploadUrl の有効期限 (ISO 8601 / UTC)。",
       example: "2026-05-19T13:00:00.000Z",

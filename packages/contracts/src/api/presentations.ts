@@ -94,8 +94,14 @@ export const PresentationSummarySchema = z
       example:
         "https://placeholder.supabase.co/storage/v1/object/public/assets/aaaaaaaa-1111-4222-8333-444455556666.png",
     }),
-    createdAt: z.string().datetime({ offset: true }).openapi({ example: "2026-05-19T11:50:00.000Z" }),
-    updatedAt: z.string().datetime({ offset: true }).openapi({ example: "2026-05-19T12:30:00.000Z" }),
+    createdAt: z
+      .string()
+      .datetime({ offset: true })
+      .openapi({ example: "2026-05-19T11:50:00.000Z" }),
+    updatedAt: z
+      .string()
+      .datetime({ offset: true })
+      .openapi({ example: "2026-05-19T12:30:00.000Z" }),
   })
   .openapi("PresentationSummary", {
     description: "一覧用の軽量プレゼン情報。slides は含まない。",
@@ -132,8 +138,14 @@ export const PresentationSchema = z
       description: "サムネの Public URL (未設定なら null)。",
     }),
     slides: z.array(PresentationSlideSchema).min(1),
-    createdAt: z.string().datetime({ offset: true }).openapi({ example: "2026-05-19T11:50:00.000Z" }),
-    updatedAt: z.string().datetime({ offset: true }).openapi({ example: "2026-05-19T12:30:00.000Z" }),
+    createdAt: z
+      .string()
+      .datetime({ offset: true })
+      .openapi({ example: "2026-05-19T11:50:00.000Z" }),
+    updatedAt: z
+      .string()
+      .datetime({ offset: true })
+      .openapi({ example: "2026-05-19T12:30:00.000Z" }),
   })
   .openapi("Presentation", {
     description:

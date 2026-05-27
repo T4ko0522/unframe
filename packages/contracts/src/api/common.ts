@@ -26,11 +26,14 @@ export const ErrorBodySchema = z
       description: "人間向けの簡潔なエラー説明 (デバッグ用)。UI 表示にそのまま使わない。",
       example: "Request validation failed",
     }),
-    details: z.unknown().optional().openapi({
-      description:
-        "code に応じた補助情報。validation_error の場合は Zod issues 配列、" +
-        "参照不整合の場合は { field, missing[] } のような構造を取る。",
-    }),
+    details: z
+      .unknown()
+      .optional()
+      .openapi({
+        description:
+          "code に応じた補助情報。validation_error の場合は Zod issues 配列、" +
+          "参照不整合の場合は { field, missing[] } のような構造を取る。",
+      }),
   })
   .openapi("ErrorBody", {
     description: "エラー応答 body の中身 (error フィールドの値)。",

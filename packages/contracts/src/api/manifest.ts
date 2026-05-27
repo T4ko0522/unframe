@@ -28,7 +28,8 @@ const ManifestTextElementSchema = z
     text: z.string(),
   })
   .openapi("ManifestTextElement", {
-    description: "manifest 内のテキスト要素。WebApp の TextElement よりフィールド数が少ない (MR は表示しか必要としない)。",
+    description:
+      "manifest 内のテキスト要素。WebApp の TextElement よりフィールド数が少ない (MR は表示しか必要としない)。",
   });
 
 const ManifestModelElementSchema = z

@@ -10,6 +10,16 @@ public class PresentationBuilder : MonoBehaviour
     private BuiltPresentation currentBuiltPresentation;
     private ManifestResponse currentManifest;
 
+    private void Awake()
+    {
+        ResolveElementFactories();
+    }
+
+    private void Reset()
+    {
+        ResolveElementFactories();
+    }
+
     public BuiltPresentation BuildFromJson(string json)
     {
         if (string.IsNullOrEmpty(json))
@@ -31,6 +41,7 @@ public class PresentationBuilder : MonoBehaviour
 
     private BuiltPresentation BuildFromManifest(ManifestResponse manifest)
     {
+        ResolveElementFactories();
         ClearCurrentPresentation();
 
         GameObject presentationRoot = new GameObject($"Presentation_{manifest.presentationId}");
@@ -105,15 +116,31 @@ public class PresentationBuilder : MonoBehaviour
         switch (element.type)
         {
             case "text":
+                if (textElementFactory == null)
+                {
+                    Debug.LogError($"PresentationBuilder: textElementFactory is not assigned for element: {element.id}");
+                    return null;
+                }
+
                 return textElementFactory.Create(element, slideParent);
 
             case "image":
-                Debug.LogWarning($"Image element is not supported yet: {element.id}");
-                return null;
+                if (imageElementFactory == null)
+                {
+                    Debug.LogError($"PresentationBuilder: imageElementFactory is not assigned for element: {element.id}");
+                    return null;
+                }
+
+                return imageElementFactory.Create(element, slideParent);
 
             case "model":
-                Debug.LogWarning($"Model element is not supported yet: {element.id}");
-                return null;
+                if (modelElementFactory == null)
+                {
+                    Debug.LogError($"PresentationBuilder: modelElementFactory is not assigned for element: {element.id}");
+                    return null;
+                }
+
+                return modelElementFactory.Create(element, slideParent);
 
             default:
                 Debug.LogWarning($"Unknown element type: {element.type}");
@@ -150,5 +177,23 @@ public class PresentationBuilder : MonoBehaviour
         }
 
         currentBuiltPresentation = null;
+    }
+
+    private void ResolveElementFactories()
+    {
+        if (textElementFactory == null)
+        {
+            textElementFactory = GetComponent<TextElementFactory>();
+        }
+
+        if (imageElementFactory == null)
+        {
+            imageElementFactory = GetComponent<ImageElementFactory>();
+        }
+
+        if (modelElementFactory == null)
+        {
+            modelElementFactory = GetComponent<ModelElementFactory>();
+        }
     }
 }

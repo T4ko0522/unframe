@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class ModelElementFactory : MonoBehaviour
 {
-    [SerializeField] private GameObject defaultModelPrefab;
+    [SerializeField] private GameObject localTestModelPrefab;
 
     public GameObject Create(ManifestElement element, Transform parent)
     {
@@ -12,17 +12,14 @@ public class ModelElementFactory : MonoBehaviour
             return null;
         }
 
-        GameObject modelObject;
+        GameObject modelObject = localTestModelPrefab != null
+            ? Instantiate(localTestModelPrefab, parent)
+            : new GameObject();
 
-        if (defaultModelPrefab != null)
+        modelObject.name = $"Model_{element.id}";
+
+        if (localTestModelPrefab == null)
         {
-            modelObject = Instantiate(defaultModelPrefab, parent);
-            modelObject.name = $"Model_{element.id}";
-        }
-        else
-        {
-            modelObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            modelObject.name = $"Model_{element.id}";
             modelObject.transform.SetParent(parent, false);
         }
 
@@ -31,7 +28,7 @@ public class ModelElementFactory : MonoBehaviour
         if (element.asset != null && !string.IsNullOrEmpty(element.asset.url))
         {
             Debug.Log($"ModelElementFactory: model url received: {element.asset.url}");
-            Debug.LogWarning("ModelElementFactory: runtime FBX loading is not implemented yet. Using placeholder object.");
+            Debug.LogWarning("ModelElementFactory: runtime model loading is not implemented yet. Using local test model when assigned.");
         }
 
         return modelObject;

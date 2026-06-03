@@ -21,6 +21,7 @@ public class TextElementFactory : MonoBehaviour
         textMesh.text = element.text;
         textMesh.fontSize = defaultFontSize;
         textMesh.alignment = alignment;
+        textMesh.color = Color.black;
 
         TransformApplier.Apply(textObject, element.transform);
 

@@ -20,6 +20,7 @@ public class ImageElementFactory : MonoBehaviour
         imageObject.transform.SetParent(parent, false);
 
         imageObject.transform.localScale = new Vector3(defaultWidth, defaultHeight, 1f);
+        SetSolidColor(imageObject, Color.white);
 
         TransformApplier.Apply(imageObject, element.transform);
 
@@ -60,6 +61,46 @@ public class ImageElementFactory : MonoBehaviour
 
         Material material = new Material(Shader.Find("Unlit/Texture"));
         material.mainTexture = texture;
+        renderer.material = material;
+    }
+
+    private void SetSolidColor(GameObject target, Color color)
+    {
+        Renderer renderer = target.GetComponent<Renderer>();
+        if (renderer == null)
+        {
+            Debug.LogError("ImageElementFactory: Renderer not found");
+            return;
+        }
+
+        Shader shader = Shader.Find("Unlit/Color");
+        if (shader == null)
+        {
+            shader = Shader.Find("Universal Render Pipeline/Unlit");
+        }
+
+        if (shader == null)
+        {
+            shader = Shader.Find("Sprites/Default");
+        }
+
+        if (shader == null)
+        {
+            Debug.LogError("ImageElementFactory: solid color shader not found");
+            return;
+        }
+
+        Material material = new Material(shader);
+        if (material.HasProperty("_BaseColor"))
+        {
+            material.SetColor("_BaseColor", color);
+        }
+
+        if (material.HasProperty("_Color"))
+        {
+            material.SetColor("_Color", color);
+        }
+
         renderer.material = material;
     }
 }

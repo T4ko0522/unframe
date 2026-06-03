@@ -3,7 +3,7 @@ id: 36409bae-7680-8044-aba8-c400895138c0
 title: "6月MVP"
 created: 2026-05-18T02:55:00.000Z
 last_edited: 2026-05-30T09:14:00.000Z
-notion_url: https://www.notion.so/6-MVP-36409bae76808044aba8c400895138c0
+notion_url: https://app.notion.com/p/6-MVP-36409bae76808044aba8c400895138c0
 ---
 
 # 6月発表会MVP定義書

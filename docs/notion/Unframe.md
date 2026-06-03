@@ -3,7 +3,7 @@ id: 36109bae-7680-80b5-b5b3-e369d0902e30
 title: "Unframe"
 created: 2026-05-15T00:57:00.000Z
 last_edited: 2026-05-30T09:14:00.000Z
-notion_url: https://www.notion.so/Unframe-36109bae768080b5b5b3e369d0902e30
+notion_url: https://app.notion.com/p/Unframe-36109bae768080b5b5b3e369d0902e30
 ---
 
 ## **プロジェクト概要**

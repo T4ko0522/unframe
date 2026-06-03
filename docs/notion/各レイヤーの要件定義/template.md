@@ -3,7 +3,7 @@ id: 36409bae-7680-8033-a47c-e6a7a238fcaa
 title: "template"
 created: 2026-05-18T01:35:00.000Z
 last_edited: 2026-05-18T01:54:00.000Z
-notion_url: https://www.notion.so/template-36409bae76808033a47ce6a7a238fcaa
+notion_url: https://app.notion.com/p/template-36409bae76808033a47ce6a7a238fcaa
 ---
 
 > このページは各レイヤーの要件定義書を書くためのテンプレート。  

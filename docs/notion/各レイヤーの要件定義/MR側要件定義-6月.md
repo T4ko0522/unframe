@@ -3,7 +3,7 @@ id: 36409bae-7680-80e9-a205-e253b3a4c77c
 title: "MR側要件定義-6月"
 created: 2026-05-18T03:04:00.000Z
 last_edited: 2026-05-18T03:15:00.000Z
-notion_url: https://www.notion.so/MR-6-36409bae768080e9a205e253b3a4c77c
+notion_url: https://app.notion.com/p/MR-6-36409bae768080e9a205e253b3a4c77c
 ---
 
 ## 目的

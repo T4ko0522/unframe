@@ -2,6 +2,7 @@ using NUnit.Framework;
 using System.Reflection;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 public class PresentationBuilderEditModeTests
 {
@@ -118,6 +119,9 @@ public class PresentationBuilderEditModeTests
 
         Renderer imageRenderer = slide.objectsByElementId["image-1"].GetComponent<Renderer>();
         Assert.That(imageRenderer.material.color, Is.EqualTo(Color.white));
+        Assert.That(imageRenderer.material.renderQueue, Is.EqualTo((int)RenderQueue.AlphaTest));
+        Assert.That(imageRenderer.material.GetTag("RenderType", false), Is.EqualTo("TransparentCutout"));
+        AssertZWriteEnabled(imageRenderer.material);
 
         Renderer modelRenderer = slide.objectsByElementId["model-1"].GetComponent<Renderer>();
         Assert.That(modelRenderer, Is.Null);
@@ -169,6 +173,11 @@ public class PresentationBuilderEditModeTests
         Assert.That(slide.objectsByElementId["text-1"].transform.parent, Is.EqualTo(slide.planeAnchor.transform));
         Assert.That(slide.objectsByElementId["text-1"].transform.localPosition.z, Is.EqualTo(0f));
         Assert.That(slide.backgroundPanel.transform.localPosition.z, Is.GreaterThan(0f));
+
+        Material backgroundMaterial = slide.backgroundPanel.GetComponent<Renderer>().material;
+        Assert.That(backgroundMaterial.renderQueue, Is.EqualTo((int)RenderQueue.AlphaTest));
+        Assert.That(backgroundMaterial.GetTag("RenderType", false), Is.EqualTo("TransparentCutout"));
+        AssertZWriteEnabled(backgroundMaterial);
     }
 
     [Test]
@@ -224,5 +233,15 @@ public class PresentationBuilderEditModeTests
         );
 
         field.SetValue(factory, prefab);
+    }
+
+    private static void AssertZWriteEnabled(Material material)
+    {
+        if (!material.HasProperty("_ZWrite"))
+        {
+            return;
+        }
+
+        Assert.That(material.GetFloat("_ZWrite"), Is.EqualTo(1f));
     }
 }

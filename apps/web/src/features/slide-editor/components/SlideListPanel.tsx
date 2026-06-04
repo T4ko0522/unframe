@@ -39,7 +39,7 @@ export function SlideListPanel() {
                     }
                   }}
                 >
-                  <div className="absolute -left-1 -top-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-slate-700 text-[10px] font-semibold text-white shadow">
+                  <div className="absolute -left-1 -top-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-slate-700 text-[10px] font-semibold text-white">
                     {idx + 1}
                   </div>
                   <SlideThumbnail slide={slide} />
@@ -48,7 +48,7 @@ export function SlideListPanel() {
                   <button
                     type="button"
                     title="削除"
-                    className="absolute -right-1 -top-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[10px] text-slate-500 opacity-0 shadow ring-1 ring-slate-200 transition hover:bg-red-500 hover:text-white group-hover:opacity-100"
+                    className="absolute -right-1 -top-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[10px] text-slate-500 opacity-0 ring-1 ring-slate-200 transition hover:bg-red-500 hover:text-white group-hover:opacity-100"
                     onClick={(e) => {
                       e.stopPropagation();
                       editorActions.removeSlide(slide.id);

@@ -35,7 +35,7 @@ export function EditorTopBar() {
       fontColor: "#1f2937",
       fontFamily: "Inter, sans-serif",
       fontWeight: "normal",
-      textAlign: "left",
+      textAlign: "center",
     };
     editorActions.addElement(el);
   }
@@ -110,7 +110,7 @@ export function EditorTopBar() {
           type="button"
           className={`rounded px-3 py-1 transition ${
             mode === "plane"
-              ? "bg-white text-slate-900 shadow"
+              ? "bg-white text-slate-900"
               : "text-slate-500 hover:text-slate-900"
           }`}
           onClick={() => setMode("plane")}
@@ -121,7 +121,7 @@ export function EditorTopBar() {
           type="button"
           className={`rounded px-3 py-1 transition ${
             mode === "depth"
-              ? "bg-white text-slate-900 shadow"
+              ? "bg-white text-slate-900"
               : "text-slate-500 hover:text-slate-900"
           }`}
           onClick={() => setMode("depth")}
@@ -179,7 +179,7 @@ export function EditorTopBar() {
                 + サンプル ▾
               </button>
               {sampleMenuOpen && (
-                <div className="absolute right-0 top-full z-50 mt-1 w-44 overflow-hidden rounded-md border border-slate-200 bg-white shadow-lg">
+                <div className="absolute right-0 top-full z-50 mt-1 w-44 overflow-hidden rounded-md border border-slate-200 bg-white">
                   {samples.map((s) => {
                     const transform = identityTransform();
                     transform.position = { x: 360, y: 220, z: 0 };

@@ -109,9 +109,7 @@ export function EditorTopBar() {
         <button
           type="button"
           className={`rounded px-3 py-1 transition ${
-            mode === "plane"
-              ? "bg-white text-slate-900"
-              : "text-slate-500 hover:text-slate-900"
+            mode === "plane" ? "bg-white text-slate-900" : "text-slate-500 hover:text-slate-900"
           }`}
           onClick={() => setMode("plane")}
         >
@@ -120,9 +118,7 @@ export function EditorTopBar() {
         <button
           type="button"
           className={`rounded px-3 py-1 transition ${
-            mode === "depth"
-              ? "bg-white text-slate-900"
-              : "text-slate-500 hover:text-slate-900"
+            mode === "depth" ? "bg-white text-slate-900" : "text-slate-500 hover:text-slate-900"
           }`}
           onClick={() => setMode("depth")}
         >

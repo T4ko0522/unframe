@@ -21,45 +21,45 @@
 
 ### 共通エラー形
 
-| code | HTTP | 用途 |
-| --- | --- | --- |
-| `validation_error` | 400 | Zod パース失敗、参照不整合 (`assetId` が存在しない等) |
-| `not_found` | 404 | 指定 ID のリソースなし |
-| `conflict` | 409 | `UNIQUE (presentation_id, order_index)` 違反など整合性エラー |
-| `payload_too_large` | 413 | `sizeBytes > 50MB` |
-| `unsupported_media_type` | 415 | 許可外 `contentType`、または `application/octet-stream` で末尾が `.fbx` でない |
-| `internal_error` | 500 | 想定外 |
+| code                     | HTTP | 用途                                                                           |
+| ------------------------ | ---- | ------------------------------------------------------------------------------ |
+| `validation_error`       | 400  | Zod パース失敗、参照不整合 (`assetId` が存在しない等)                          |
+| `not_found`              | 404  | 指定 ID のリソースなし                                                         |
+| `conflict`               | 409  | `UNIQUE (presentation_id, order_index)` 違反など整合性エラー                   |
+| `payload_too_large`      | 413  | `sizeBytes > 50MB`                                                             |
+| `unsupported_media_type` | 415  | 許可外 `contentType`、または `application/octet-stream` で末尾が `.fbx` でない |
+| `internal_error`         | 500  | 想定外                                                                         |
 
 ## エンドポイント
 
 ### システム
 
-| Method | Path | 概要 |
-| --- | --- | --- |
-| GET | `/health` | プロセスの liveness。DB / Supabase の到達確認はしない |
+| Method | Path      | 概要                                                  |
+| ------ | --------- | ----------------------------------------------------- |
+| GET    | `/health` | プロセスの liveness。DB / Supabase の到達確認はしない |
 
 ### アセット (`/assets`)
 
-| Method | Path | 概要 |
-| --- | --- | --- |
-| POST | `/assets/init` | アップロード前のメタ申告。許可 MIME / サイズを検証し、`assets` 表に pending 行を作って Supabase Storage の signed upload URL を発行する (バイトは Worker を経由しない) |
+| Method | Path           | 概要                                                                                                                                                                   |
+| ------ | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/assets/init` | アップロード前のメタ申告。許可 MIME / サイズを検証し、`assets` 表に pending 行を作って Supabase Storage の signed upload URL を発行する (バイトは Worker を経由しない) |
 
 > Step 2 のバイト本体 PUT は Supabase Storage への直接アップロードで、Backend のエンドポイントではない。
 
 ### プレゼン (`/presentations`)
 
-| Method | Path | 概要 |
-| --- | --- | --- |
-| POST | `/presentations` | タイトル + 1 スライド + 任意のサムネで新規作成。`assetId` / `thumbnailAssetId` は同一トランザクションで存在確認 |
-| GET | `/presentations` | WebApp 一覧 UI 用。`created_at desc` で並び、各要素に `thumbnailUrl` を含む |
-| GET | `/presentations/{id}` | WebApp の編集再開用。`thumbnailUrl` は Supabase Public URL の絶対 URL (未設定なら `null`) |
-| PUT | `/presentations/{id}` | `title` / `thumbnailAssetId` / `content` を任意で更新 (`content` は全置換、部分パッチ不可)。最低 1 フィールド必須 |
+| Method | Path                  | 概要                                                                                                              |
+| ------ | --------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| POST   | `/presentations`      | タイトル + 1 スライド + 任意のサムネで新規作成。`assetId` / `thumbnailAssetId` は同一トランザクションで存在確認   |
+| GET    | `/presentations`      | WebApp 一覧 UI 用。`created_at desc` で並び、各要素に `thumbnailUrl` を含む                                       |
+| GET    | `/presentations/{id}` | WebApp の編集再開用。`thumbnailUrl` は Supabase Public URL の絶対 URL (未設定なら `null`)                         |
+| PUT    | `/presentations/{id}` | `title` / `thumbnailAssetId` / `content` を任意で更新 (`content` は全置換、部分パッチ不可)。最低 1 フィールド必須 |
 
 ### マニフェスト
 
-| Method | Path | 概要 |
-| --- | --- | --- |
-| GET | `/presentations/{id}/manifest` | MR (Unity) が消費する統合ビュー。`slides.content` と `assets` を join し、`content.elements[].assetId` を解決済み `asset` (URL 付き) に展開する。サムネは含まれない |
+| Method | Path                           | 概要                                                                                                                                                                |
+| ------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/presentations/{id}/manifest` | MR (Unity) が消費する統合ビュー。`slides.content` と `assets` を join し、`content.elements[].assetId` を解決済み `asset` (URL 付き) に展開する。サムネは含まれない |
 
 ## E2E フロー (WebApp 視点 / ADR-0001 §「2 段階アップロード」)
 

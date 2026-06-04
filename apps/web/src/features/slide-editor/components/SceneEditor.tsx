@@ -184,10 +184,7 @@ export function SceneEditor({ slide, mode, selectedId }: Props) {
         <color attach="background" args={["#ffffff"]} />
         <SceneCamera mode={mode} />
         <ambientLight intensity={0.6} />
-        <directionalLight
-          position={[5, 8, 8]}
-          intensity={0.9}
-        />
+        <directionalLight position={[5, 8, 8]} intensity={0.9} />
         <EditorScene slide={slide} mode={mode} selectedId={selectedId} tool={tool} />
       </Canvas>
 
@@ -220,11 +217,11 @@ function SceneCamera({ mode }: { mode: EditorMode }) {
   const zoom = Math.min(size.width / (SLIDE_W + 1), size.height / (SLIDE_H + 1));
 
   if (mode === "plane") {
-    return <OrthographicCamera makeDefault position={[0, 0, 20]} zoom={zoom} near={0.1} far={100} />;
+    return (
+      <OrthographicCamera makeDefault position={[0, 0, 20]} zoom={zoom} near={0.1} far={100} />
+    );
   }
-  return (
-    <PerspectiveCamera makeDefault position={[0, 2.5, 14.5]} fov={45} near={0.05} far={200} />
-  );
+  return <PerspectiveCamera makeDefault position={[0, 2.5, 14.5]} fov={45} near={0.05} far={200} />;
 }
 
 function EditorScene({
@@ -373,7 +370,8 @@ function EditorScene({
               target.position.x = base.x;
               target.position.y = base.y;
               const z = Math.round(target.position.z * PX_PER_UNIT);
-              if (z !== selected.transform.position.z) editorActions.moveElement(selected.id, { z });
+              if (z !== selected.transform.position.z)
+                editorActions.moveElement(selected.id, { z });
               return;
             }
 

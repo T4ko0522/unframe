@@ -12,9 +12,7 @@
         "properties": {
           "status": {
             "type": "string",
-            "enum": [
-              "ok"
-            ],
+            "enum": ["ok"],
             "description": "サービスが応答可能であることを示す固定値。",
             "example": "ok"
           },
@@ -31,11 +29,7 @@
             "example": "2026-05-19T12:00:00.000Z"
           }
         },
-        "required": [
-          "status",
-          "uptime",
-          "timestamp"
-        ],
+        "required": ["status", "uptime", "timestamp"],
         "description": "GET /health のレスポンス。DB / Storage の到達性は確認しない liveness プローブ。"
       },
       "StorageKey": {
@@ -69,12 +63,7 @@
             "$ref": "#/components/schemas/StorageKey"
           }
         },
-        "required": [
-          "assetId",
-          "uploadUrl",
-          "expiresAt",
-          "storageKey"
-        ],
+        "required": ["assetId", "uploadUrl", "expiresAt", "storageKey"],
         "description": "POST /assets/init の 201 レスポンス。"
       },
       "ErrorCode": {
@@ -106,10 +95,7 @@
             "description": "code に応じた補助情報。validation_error の場合は Zod issues 配列、参照不整合の場合は { field, missing[] } のような構造を取る。"
           }
         },
-        "required": [
-          "code",
-          "message"
-        ],
+        "required": ["code", "message"],
         "description": "エラー応答 body の中身 (error フィールドの値)。"
       },
       "ErrorResponse": {
@@ -119,9 +105,7 @@
             "$ref": "#/components/schemas/ErrorBody"
           }
         },
-        "required": [
-          "error"
-        ],
+        "required": ["error"],
         "description": "全エラーレスポンスの共通形。ステータスコードによらず必ずこの形を返す。",
         "example": {
           "error": {
@@ -129,9 +113,7 @@
             "message": "Request validation failed",
             "details": [
               {
-                "path": [
-                  "sizeBytes"
-                ],
+                "path": ["sizeBytes"],
                 "message": "Number must be less than or equal to 52428800",
                 "code": "too_big"
               }
@@ -149,9 +131,7 @@
             "example": "p0000000-0000-4000-8000-000000000001"
           }
         },
-        "required": [
-          "id"
-        ],
+        "required": ["id"],
         "description": "POST /presentations の 201 レスポンス。"
       },
       "Vec3": {
@@ -167,11 +147,7 @@
             "type": "number"
           }
         },
-        "required": [
-          "x",
-          "y",
-          "z"
-        ],
+        "required": ["x", "y", "z"],
         "description": "3D ベクトル。座標系は Unity 準拠 (右手 / Y-up / meter)。",
         "example": {
           "x": 0,
@@ -192,11 +168,7 @@
             "$ref": "#/components/schemas/Vec3"
           }
         },
-        "required": [
-          "position",
-          "rotation",
-          "scale"
-        ],
+        "required": ["position", "rotation", "scale"],
         "description": "MR 空間内での要素の配置情報 (位置 / 回転 [度] / スケール)。",
         "example": {
           "position": {
@@ -226,9 +198,7 @@
           },
           "type": {
             "type": "string",
-            "enum": [
-              "text"
-            ]
+            "enum": ["text"]
           },
           "transform": {
             "$ref": "#/components/schemas/Transform"
@@ -255,18 +225,11 @@
           },
           "fontWeight": {
             "type": "string",
-            "enum": [
-              "normal",
-              "bold"
-            ]
+            "enum": ["normal", "bold"]
           },
           "textAlign": {
             "type": "string",
-            "enum": [
-              "left",
-              "center",
-              "right"
-            ]
+            "enum": ["left", "center", "right"]
           }
         },
         "required": [
@@ -292,9 +255,7 @@
           },
           "type": {
             "type": "string",
-            "enum": [
-              "model"
-            ]
+            "enum": ["model"]
           },
           "transform": {
             "$ref": "#/components/schemas/Transform"
@@ -310,13 +271,7 @@
             "example": "ロボット"
           }
         },
-        "required": [
-          "id",
-          "type",
-          "transform",
-          "assetId",
-          "displayName"
-        ],
+        "required": ["id", "type", "transform", "assetId", "displayName"],
         "description": "DB 永続化形 / 入力形のモデル要素 (src を持たない)。"
       },
       "StoredImageElement": {
@@ -329,9 +284,7 @@
           },
           "type": {
             "type": "string",
-            "enum": [
-              "image"
-            ]
+            "enum": ["image"]
           },
           "transform": {
             "$ref": "#/components/schemas/Transform"
@@ -347,12 +300,7 @@
             "example": "図解"
           }
         },
-        "required": [
-          "id",
-          "type",
-          "transform",
-          "assetId"
-        ],
+        "required": ["id", "type", "transform", "assetId"],
         "description": "DB 永続化形 / 入力形の画像要素 (src を持たない)。"
       },
       "ShapeElement": {
@@ -365,19 +313,14 @@
           },
           "type": {
             "type": "string",
-            "enum": [
-              "shape"
-            ]
+            "enum": ["shape"]
           },
           "transform": {
             "$ref": "#/components/schemas/Transform"
           },
           "shape": {
             "type": "string",
-            "enum": [
-              "rectangle",
-              "ellipse"
-            ]
+            "enum": ["rectangle", "ellipse"]
           },
           "fillColor": {
             "type": "string",
@@ -395,15 +338,7 @@
             "example": 2
           }
         },
-        "required": [
-          "id",
-          "type",
-          "transform",
-          "shape",
-          "fillColor",
-          "strokeColor",
-          "strokeWidth"
-        ],
+        "required": ["id", "type", "transform", "shape", "fillColor", "strokeColor", "strokeWidth"],
         "description": "図形要素 (矩形 / 楕円)。"
       },
       "StoredSlideElement": {
@@ -451,11 +386,7 @@
             "example": ""
           }
         },
-        "required": [
-          "elements",
-          "background",
-          "notes"
-        ],
+        "required": ["elements", "background", "notes"],
         "description": "DB 永続化形 / 入力形スライド内容。"
       },
       "SlidePayload": {
@@ -465,9 +396,7 @@
             "$ref": "#/components/schemas/StoredSlideContent"
           }
         },
-        "required": [
-          "content"
-        ],
+        "required": ["content"],
         "description": "プレゼン作成 / 更新時に渡す 1 スライド分の入力。"
       },
       "CreatePresentationRequest": {
@@ -496,9 +425,7 @@
             "description": "スライド配列 (順序は配列順)。省略時はサーバが空の 1 枚を自動生成する。"
           }
         },
-        "required": [
-          "title"
-        ],
+        "required": ["title"],
         "description": "POST /presentations のリクエスト body。",
         "example": {
           "title": "Demo",
@@ -524,9 +451,7 @@
           },
           "type": {
             "type": "string",
-            "enum": [
-              "model"
-            ]
+            "enum": ["model"]
           },
           "transform": {
             "$ref": "#/components/schemas/Transform"
@@ -547,13 +472,7 @@
             "description": "Supabase Storage の Public URL。backend がレスポンス組み立て時に assetId から解決する read-only フィールド。"
           }
         },
-        "required": [
-          "id",
-          "type",
-          "transform",
-          "assetId",
-          "displayName"
-        ],
+        "required": ["id", "type", "transform", "assetId", "displayName"],
         "description": "レスポンス用モデル要素。src に解決済み URL が入る。"
       },
       "ImageElement": {
@@ -566,9 +485,7 @@
           },
           "type": {
             "type": "string",
-            "enum": [
-              "image"
-            ]
+            "enum": ["image"]
           },
           "transform": {
             "$ref": "#/components/schemas/Transform"
@@ -589,12 +506,7 @@
             "description": "Supabase Storage の Public URL。backend がレスポンス組み立て時に assetId から解決する read-only フィールド。"
           }
         },
-        "required": [
-          "id",
-          "type",
-          "transform",
-          "assetId"
-        ],
+        "required": ["id", "type", "transform", "assetId"],
         "description": "レスポンス用画像要素。src に解決済み URL が入る。"
       },
       "SlideElement": {
@@ -644,11 +556,7 @@
             "example": ""
           }
         },
-        "required": [
-          "elements",
-          "background",
-          "notes"
-        ],
+        "required": ["elements", "background", "notes"],
         "description": "レスポンス用スライド内容。model / image 要素は src 解決済み。"
       },
       "PresentationSlide": {
@@ -669,11 +577,7 @@
             "$ref": "#/components/schemas/SlideContent"
           }
         },
-        "required": [
-          "id",
-          "orderIndex",
-          "content"
-        ],
+        "required": ["id", "orderIndex", "content"],
         "description": "プレゼン内の 1 スライド (レスポンス形)。"
       },
       "Presentation": {
@@ -712,14 +616,7 @@
             "example": "2026-05-19T12:30:00.000Z"
           }
         },
-        "required": [
-          "id",
-          "title",
-          "thumbnailUrl",
-          "slides",
-          "createdAt",
-          "updatedAt"
-        ],
+        "required": ["id", "title", "thumbnailUrl", "slides", "createdAt", "updatedAt"],
         "description": "GET /presentations/{id} および PUT /presentations/{id} のレスポンス。WebApp の編集再開で使う完全形。"
       },
       "UpdatePresentationRequest": {
@@ -777,13 +674,7 @@
             "example": "2026-05-19T12:30:00.000Z"
           }
         },
-        "required": [
-          "id",
-          "title",
-          "thumbnailUrl",
-          "createdAt",
-          "updatedAt"
-        ],
+        "required": ["id", "title", "thumbnailUrl", "createdAt", "updatedAt"],
         "description": "一覧用の軽量プレゼン情報。slides は含まない。"
       },
       "PresentationListResponse": {
@@ -796,9 +687,7 @@
             }
           }
         },
-        "required": [
-          "presentations"
-        ],
+        "required": ["presentations"],
         "description": "GET /presentations のレスポンス。created_at desc 順。"
       },
       "ManifestTextElement": {
@@ -806,9 +695,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "text"
-            ]
+            "enum": ["text"]
           },
           "id": {
             "type": "string",
@@ -821,12 +708,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "type",
-          "id",
-          "transform",
-          "text"
-        ],
+        "required": ["type", "id", "transform", "text"],
         "description": "manifest 内のテキスト要素。WebApp の TextElement よりフィールド数が少ない (MR は表示しか必要としない)。"
       },
       "ManifestAsset": {
@@ -857,13 +739,7 @@
             "example": 4096
           }
         },
-        "required": [
-          "assetId",
-          "url",
-          "filename",
-          "mimeType",
-          "sizeBytes"
-        ],
+        "required": ["assetId", "url", "filename", "mimeType", "sizeBytes"],
         "description": "manifest 内で assetId が解決された後の asset オブジェクト。"
       },
       "ManifestModelElement": {
@@ -871,9 +747,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "model"
-            ]
+            "enum": ["model"]
           },
           "id": {
             "type": "string",
@@ -886,12 +760,7 @@
             "$ref": "#/components/schemas/ManifestAsset"
           }
         },
-        "required": [
-          "type",
-          "id",
-          "transform",
-          "asset"
-        ],
+        "required": ["type", "id", "transform", "asset"],
         "description": "manifest 内のモデル要素。`asset` は解決済み。"
       },
       "ManifestImageElement": {
@@ -899,9 +768,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "image"
-            ]
+            "enum": ["image"]
           },
           "id": {
             "type": "string",
@@ -914,12 +781,7 @@
             "$ref": "#/components/schemas/ManifestAsset"
           }
         },
-        "required": [
-          "type",
-          "id",
-          "transform",
-          "asset"
-        ],
+        "required": ["type", "id", "transform", "asset"],
         "description": "manifest 内の画像要素。`asset` は解決済み。"
       },
       "ManifestShapeElement": {
@@ -927,9 +789,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "shape"
-            ]
+            "enum": ["shape"]
           },
           "id": {
             "type": "string",
@@ -940,10 +800,7 @@
           },
           "shape": {
             "type": "string",
-            "enum": [
-              "rectangle",
-              "ellipse"
-            ]
+            "enum": ["rectangle", "ellipse"]
           },
           "fillColor": {
             "type": "string"
@@ -955,15 +812,7 @@
             "type": "number"
           }
         },
-        "required": [
-          "type",
-          "id",
-          "transform",
-          "shape",
-          "fillColor",
-          "strokeColor",
-          "strokeWidth"
-        ],
+        "required": ["type", "id", "transform", "shape", "fillColor", "strokeColor", "strokeWidth"],
         "description": "manifest 内の図形要素。"
       },
       "ManifestElement": {
@@ -1012,11 +861,7 @@
             }
           }
         },
-        "required": [
-          "id",
-          "orderIndex",
-          "elements"
-        ],
+        "required": ["id", "orderIndex", "elements"],
         "description": "manifest 内の 1 スライド。要素が 0 件でも 200 で返される。"
       },
       "GetManifestResponse": {
@@ -1044,12 +889,7 @@
             "example": "2026-05-19T12:30:00.000Z"
           }
         },
-        "required": [
-          "presentationId",
-          "title",
-          "slides",
-          "updatedAt"
-        ],
+        "required": ["presentationId", "title", "slides", "updatedAt"],
         "description": "GET /presentations/{id}/manifest のレスポンス。MR (Unity) が消費する統合ビュー。model / image 要素は assetId が解決済みの asset オブジェクトに展開される。サムネは含まれない。"
       }
     },
@@ -1058,9 +898,7 @@
   "paths": {
     "/health": {
       "get": {
-        "tags": [
-          "system"
-        ],
+        "tags": ["system"],
         "summary": "Liveness probe",
         "description": "プロセスが応答可能であることを返す。DB 接続は確認しない。",
         "responses": {
@@ -1079,9 +917,7 @@
     },
     "/assets/init": {
       "post": {
-        "tags": [
-          "assets"
-        ],
+        "tags": ["assets"],
         "summary": "Init an asset upload (signed URL)",
         "description": "アセットのメタを受け取り、Supabase Storage への signed upload URL を返す。クライアントは返された uploadUrl に対して PUT でファイル本体を直接アップロードする。",
         "requestBody": {
@@ -1140,9 +976,7 @@
     },
     "/presentations": {
       "post": {
-        "tags": [
-          "presentations"
-        ],
+        "tags": ["presentations"],
         "summary": "Create a presentation (title + 1..N slides)",
         "requestBody": {
           "required": true,
@@ -1178,9 +1012,7 @@
         }
       },
       "get": {
-        "tags": [
-          "presentations"
-        ],
+        "tags": ["presentations"],
         "summary": "List presentations (created_at desc)",
         "responses": {
           "200": {
@@ -1198,9 +1030,7 @@
     },
     "/presentations/{id}": {
       "put": {
-        "tags": [
-          "presentations"
-        ],
+        "tags": ["presentations"],
         "summary": "Update a presentation (title / thumbnail / slides 全置換)",
         "parameters": [
           {
@@ -1257,9 +1087,7 @@
         }
       },
       "get": {
-        "tags": [
-          "presentations"
-        ],
+        "tags": ["presentations"],
         "summary": "Get a single presentation (slides 配列)",
         "parameters": [
           {
@@ -1298,9 +1126,7 @@
     },
     "/presentations/{id}/manifest": {
       "get": {
-        "tags": [
-          "manifest"
-        ],
+        "tags": ["manifest"],
         "summary": "MR が消費する統合マニフェスト",
         "description": "プレゼンの全スライド・全要素を返す。model / image 要素は assetId が解決済みの asset オブジェクト(url / mimeType / sizeBytes / filename) に展開される。",
         "parameters": [

@@ -7,10 +7,10 @@ backend + `packages/contracts/` は別セッション (このリポの main work
 
 ## 1. 役割分担
 
-| 担当 | スコープ |
-|---|---|
+| 担当                        | スコープ                                                                             |
+| --------------------------- | ------------------------------------------------------------------------------------ |
 | **別セッション (バック側)** | `packages/contracts/` のスキーマ書き直し + `apps/backend/` のルート/テスト/migration |
-| **このセッション (あなた)** | `apps/web/` の domain 書き直し + React Query 結線 + page/router 配線 |
+| **このセッション (あなた)** | `apps/web/` の domain 書き直し + React Query 結線 + page/router 配線                 |
 
 `packages/contracts/` は両者から参照される共有パッケージ。**スキーマ確定はバック側が先に PR1 を出して固める。** あなたはそのコミットをベースに作業する。
 
@@ -53,20 +53,20 @@ PR1 が main にマージされたら、PR3 の base を main に変更すれば
 
 ## 3. 確定済の設計判断 (動かない前提)
 
-| 項目 | 決定 |
-|---|---|
-| element id | `crypto.randomUUID()` (UUID 統一) |
-| 複数スライド DB 表現 | `slides` テーブルを N 行で運用 (orderIndex で並び順) |
-| 要素の座標表現 | `transform: { position: Vec3, rotation: Vec3, scale: Vec3 }` |
-| scale の意味 | **base = 1**。`scale.x` = width(px), `scale.y` = height(px), `scale.z` = 厚み (当面 1) |
-| rotation | Vec3。web の単一回転は `rotation.z` に。model の 3D 回転も同じ rotation に統合し `modelRotation` フィールドは廃止 |
-| 要素種別 | text / model / image / **shape** |
-| text プロパティ | `text`, `fontSize`, `fontColor`, `fontFamily`, `fontWeight`, `textAlign` |
-| image プロパティ | `assetId` (必須), `alt?` |
-| model プロパティ | `assetId` (必須), `displayName` |
-| shape プロパティ | `shape: "rectangle" \| "ellipse"`, `fillColor`, `strokeColor`, `strokeWidth` |
-| src の扱い | contracts では read-only。response 時に backend が `storage.getPublicUrl()` で補完。write は assetId のみ |
-| Slide メタ | `background` / `notes` を Slide 単位で保持 |
+| 項目                 | 決定                                                                                                              |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| element id           | `crypto.randomUUID()` (UUID 統一)                                                                                 |
+| 複数スライド DB 表現 | `slides` テーブルを N 行で運用 (orderIndex で並び順)                                                              |
+| 要素の座標表現       | `transform: { position: Vec3, rotation: Vec3, scale: Vec3 }`                                                      |
+| scale の意味         | **base = 1**。`scale.x` = width(px), `scale.y` = height(px), `scale.z` = 厚み (当面 1)                            |
+| rotation             | Vec3。web の単一回転は `rotation.z` に。model の 3D 回転も同じ rotation に統合し `modelRotation` フィールドは廃止 |
+| 要素種別             | text / model / image / **shape**                                                                                  |
+| text プロパティ      | `text`, `fontSize`, `fontColor`, `fontFamily`, `fontWeight`, `textAlign`                                          |
+| image プロパティ     | `assetId` (必須), `alt?`                                                                                          |
+| model プロパティ     | `assetId` (必須), `displayName`                                                                                   |
+| shape プロパティ     | `shape: "rectangle" \| "ellipse"`, `fillColor`, `strokeColor`, `strokeWidth`                                      |
+| src の扱い           | contracts では read-only。response 時に backend が `storage.getPublicUrl()` で補完。write は assetId のみ         |
+| Slide メタ           | `background` / `notes` を Slide 単位で保持                                                                        |
 
 ---
 
@@ -85,13 +85,13 @@ type Vec3 = { x: number; y: number; z: number };
 type Transform = { position: Vec3; rotation: Vec3; scale: Vec3 };
 
 type TextElement = {
-  id: string;                // uuid
+  id: string; // uuid
   type: "text";
   transform: Transform;
   text: string;
-  fontSize: number;          // positive
-  fontColor: string;         // CSS color (min length 1)
-  fontFamily: string;        // min length 1
+  fontSize: number; // positive
+  fontColor: string; // CSS color (min length 1)
+  fontFamily: string; // min length 1
   fontWeight: "normal" | "bold";
   textAlign: "left" | "center" | "right";
 };
@@ -101,56 +101,50 @@ type TextElement = {
 // この分離により「`src` は backend がレスポンスで埋める」が型で強制される。
 
 type StoredImageElement = {
-  id: string;                // uuid
+  id: string; // uuid
   type: "image";
   transform: Transform;
-  assetId: string;           // uuid
+  assetId: string; // uuid
   alt?: string;
 };
 type ImageElement = StoredImageElement & { src?: string /* http(s) URL */ };
 
 type StoredModelElement = {
-  id: string;                // uuid
+  id: string; // uuid
   type: "model";
   transform: Transform;
-  assetId: string;           // uuid
+  assetId: string; // uuid
   displayName: string;
 };
 type ModelElement = StoredModelElement & { src?: string /* http(s) URL */ };
 
 type ShapeElement = {
-  id: string;                // uuid
+  id: string; // uuid
   type: "shape";
   transform: Transform;
   shape: "rectangle" | "ellipse";
-  fillColor: string;         // min length 1
-  strokeColor: string;       // min length 1
-  strokeWidth: number;       // nonnegative
+  fillColor: string; // min length 1
+  strokeColor: string; // min length 1
+  strokeWidth: number; // nonnegative
 };
 
 // --- discriminated union も二系統 ---
 // 読み取り (GET /presentations/:id 等) で使う型
-type SlideElement =
-  | TextElement
-  | ModelElement
-  | ImageElement
-  | ShapeElement;
+type SlideElement = TextElement | ModelElement | ImageElement | ShapeElement;
 
 // 書き込み (POST / PUT body の slides[].content.elements[]) で使う型
-type StoredSlideElement =
-  | TextElement
-  | StoredModelElement
-  | StoredImageElement
-  | ShapeElement;
+type StoredSlideElement = TextElement | StoredModelElement | StoredImageElement | ShapeElement;
 
 // --- SlideContent も同じ理由で二系統 ---
-type SlideContent = {            // response 用
+type SlideContent = {
+  // response 用
   elements: SlideElement[];
-  background: string;            // CSS color, default "#ffffff"
-  notes: string;                 // default ""
+  background: string; // CSS color, default "#ffffff"
+  notes: string; // default ""
 };
 
-type StoredSlideContent = {      // write 入力 / DB jsonb 永続化形
+type StoredSlideContent = {
+  // write 入力 / DB jsonb 永続化形
   elements: StoredSlideElement[];
   background: string;
   notes: string;
@@ -159,30 +153,30 @@ type StoredSlideContent = {      // write 入力 / DB jsonb 永続化形
 
 #### web 側での使い分け早見表
 
-| 場面 | 使う型 | 備考 |
-|---|---|---|
-| `GET /presentations/:id` の response パース | `Presentation` (内部に `SlideContent`) | `image` / `model` 要素は `src` 付きで返る可能性あり |
-| store にロードする内部表現 | 任意 (`SlideContent` をそのまま保持 or 自前 ViewModel に詰め替え) | `src` をプレビュー描画にそのまま使える |
-| `POST /presentations` の body | `StoredSlideContent` を含む `slides[]` (省略可) | `slides` を省略するとサーバが空 1 枚を自動生成 |
-| `PUT /presentations/:id` の body | `slides?: { content: StoredSlideContent }[]` | 全置換セマンティクス。`src` は型レベルで送れない |
-| MR 配信用 (`GET /presentations/:id/manifest`) | manifest 専用シェイプ (`asset` を埋め込んだ別形) | §4.3 とは別の最終形。web からは読まない |
+| 場面                                          | 使う型                                                            | 備考                                                |
+| --------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------- |
+| `GET /presentations/:id` の response パース   | `Presentation` (内部に `SlideContent`)                            | `image` / `model` 要素は `src` 付きで返る可能性あり |
+| store にロードする内部表現                    | 任意 (`SlideContent` をそのまま保持 or 自前 ViewModel に詰め替え) | `src` をプレビュー描画にそのまま使える              |
+| `POST /presentations` の body                 | `StoredSlideContent` を含む `slides[]` (省略可)                   | `slides` を省略するとサーバが空 1 枚を自動生成      |
+| `PUT /presentations/:id` の body              | `slides?: { content: StoredSlideContent }[]`                      | 全置換セマンティクス。`src` は型レベルで送れない    |
+| MR 配信用 (`GET /presentations/:id/manifest`) | manifest 専用シェイプ (`asset` を埋め込んだ別形)                  | §4.3 とは別の最終形。web からは読まない             |
 
 ### 4.2 Presentation
 
 ```ts
 // packages/contracts/src/api/presentations.ts (確定スキーマ)
 type PresentationSlide = {
-  id: string;            // uuid
-  orderIndex: number;    // 0-based
+  id: string; // uuid
+  orderIndex: number; // 0-based
   content: SlideContent;
 };
 
 type Presentation = {
-  id: string;            // uuid
+  id: string; // uuid
   title: string;
   thumbnailUrl: string | null;
   slides: PresentationSlide[]; // 必ず 1 件以上
-  createdAt: string;     // ISO 8601 with offset
+  createdAt: string; // ISO 8601 with offset
   updatedAt: string;
 };
 
@@ -197,12 +191,12 @@ type PresentationSummary = {
 
 ### 4.3 リクエスト/レスポンス
 
-| Method | Path | Request | Response |
-|---|---|---|---|
-| `GET` | `/presentations` | – | `{ presentations: PresentationSummary[] }` |
-| `GET` | `/presentations/:id` | – | `Presentation` |
-| `POST` | `/presentations` | `{ title, thumbnailAssetId?, slides?: { content: StoredSlideContent }[] }` (slides 省略時はサーバが空の 1 枚を自動生成) | `{ id: string }` (201) |
-| `PUT` | `/presentations/:id` | `{ title?, thumbnailAssetId?, slides?: { content: StoredSlideContent }[] }` (slides を渡すと全置換) | `Presentation` (200) |
+| Method | Path                 | Request                                                                                                                 | Response                                   |
+| ------ | -------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `GET`  | `/presentations`     | –                                                                                                                       | `{ presentations: PresentationSummary[] }` |
+| `GET`  | `/presentations/:id` | –                                                                                                                       | `Presentation`                             |
+| `POST` | `/presentations`     | `{ title, thumbnailAssetId?, slides?: { content: StoredSlideContent }[] }` (slides 省略時はサーバが空の 1 枚を自動生成) | `{ id: string }` (201)                     |
+| `PUT`  | `/presentations/:id` | `{ title?, thumbnailAssetId?, slides?: { content: StoredSlideContent }[] }` (slides を渡すと全置換)                     | `Presentation` (200)                       |
 
 **orderIndex の扱い**: write request では `orderIndex` を送らない。**配列順がそのまま順序**として解釈され、サーバが `0..N-1` で再採番する。response (GET) は `slides[].orderIndex` 込みで返るが、PUT 時に往復させる必要はない。
 
@@ -228,44 +222,44 @@ type ErrorResponse = {
 
 ### A. domain 書き換え (必須・大物)
 
-| 対象 | 変更内容 |
-|---|---|
-| `src/features/slide-editor/domain/presentation.ts` | 型を transform 構造に置換。`createId()` を `crypto.randomUUID()` に。`shape` 要素を追加。`modelRotation` を廃止し `rotation` に統合。`Slide` に `background` / `notes` を持たせる |
-| `src/features/slide-editor/domain/commands.ts` | `addElement` / `removeElement` / `updateElement` / `addSlide` / `removeSlide` / `reorderSlides` が新ドメインで動くよう書き換え。`Partial<SlideElement>` の patch 型は transform を含むため discriminated union の取り回しに注意 |
-| `src/features/slide-editor/domain/history.ts` | おそらく不変 (Command パターンに依存) |
-| `src/features/slide-editor/domain/demo.ts` | 新スキーマのデモデータに作り直す。**本番では使わないので最小限で OK** |
+| 対象                                               | 変更内容                                                                                                                                                                                                                        |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/features/slide-editor/domain/presentation.ts` | 型を transform 構造に置換。`createId()` を `crypto.randomUUID()` に。`shape` 要素を追加。`modelRotation` を廃止し `rotation` に統合。`Slide` に `background` / `notes` を持たせる                                               |
+| `src/features/slide-editor/domain/commands.ts`     | `addElement` / `removeElement` / `updateElement` / `addSlide` / `removeSlide` / `reorderSlides` が新ドメインで動くよう書き換え。`Partial<SlideElement>` の patch 型は transform を含むため discriminated union の取り回しに注意 |
+| `src/features/slide-editor/domain/history.ts`      | おそらく不変 (Command パターンに依存)                                                                                                                                                                                           |
+| `src/features/slide-editor/domain/demo.ts`         | 新スキーマのデモデータに作り直す。**本番では使わないので最小限で OK**                                                                                                                                                           |
 
 ### B. ストア / コンポーネント連動 (必須)
 
-| 対象 | 変更ポイント |
-|---|---|
-| `src/features/slide-editor/store.ts` | mutator の patch は `transform.position` 等を idiomatic に扱う形に。`addSlide()` の初期値は `background:"#ffffff", notes:""` |
-| `src/features/slide-editor/components/PlaneEditor.tsx` | 要素を `transform.position.x/y` と `transform.scale.x/y` で描画 |
-| `src/features/slide-editor/components/PlaneElement.tsx` | 同上、`transform.rotation.z` で CSS transform を組む |
-| `src/features/slide-editor/components/PropertyPanel.tsx` | 入力欄を transform 構造にバインド |
+| 対象                                                      | 変更ポイント                                                                                                                                                                                          |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/features/slide-editor/store.ts`                      | mutator の patch は `transform.position` 等を idiomatic に扱う形に。`addSlide()` の初期値は `background:"#ffffff", notes:""`                                                                          |
+| `src/features/slide-editor/components/PlaneEditor.tsx`    | 要素を `transform.position.x/y` と `transform.scale.x/y` で描画                                                                                                                                       |
+| `src/features/slide-editor/components/PlaneElement.tsx`   | 同上、`transform.rotation.z` で CSS transform を組む                                                                                                                                                  |
+| `src/features/slide-editor/components/PropertyPanel.tsx`  | 入力欄を transform 構造にバインド                                                                                                                                                                     |
 | `src/features/slide-editor/components/SlideListPanel.tsx` | 並び順 reorder で store の `slides` 配列順を入れ替える。PUT 時は **配列順がそのまま順序**として送られ、backend が `orderIndex` を `0..N-1` で再採番する (web 側で orderIndex を計算/送信する必要なし) |
-| `src/features/slide-editor/components/ModelPreview3D.tsx` | `transform.rotation` (Vec3) を Three.js に渡す。modelRotation は撤廃 |
+| `src/features/slide-editor/components/ModelPreview3D.tsx` | `transform.rotation` (Vec3) を Three.js に渡す。modelRotation は撤廃                                                                                                                                  |
 
 ### C. API 結線 (新規)
 
-| 対象 | 内容 |
-|---|---|
-| `src/lib/api.ts` | 既存。`hc<AppType>(BASE_URL)` のまま、AppType の export は backend 側に依存。**変更なし**で OK のはず |
-| `src/main.tsx` | `QueryClientProvider` で `queryClient` を渡すよう **追加** |
-| `src/router.tsx` | `/editor/:presentationId` および新規プレゼンテーション作成用の `/editor/new` (もしくは index で list) を追加 |
-| `src/features/slide-editor/api/usePresentationQuery.ts` (新規) | `useQuery({ queryKey: ["presentation", id], queryFn: () => api.presentations[":id"].$get(...) })` |
-| `src/features/slide-editor/api/useSavePresentationMutation.ts` (新規) | `useMutation` で `PUT /presentations/:id`。slides 全置換で送る |
-| `src/features/slide-editor/api/useCreatePresentationMutation.ts` (新規) | `useMutation` で `POST /presentations`。成功後 `navigate(/editor/:id)` |
-| `src/features/slide-editor/page.tsx` | `useParams()` で id を受け、`usePresentationQuery` で fetch → `editorActions.loadPresentation()`。Loading / Error 表示を入れる |
+| 対象                                                                    | 内容                                                                                                                           |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `src/lib/api.ts`                                                        | 既存。`hc<AppType>(BASE_URL)` のまま、AppType の export は backend 側に依存。**変更なし**で OK のはず                          |
+| `src/main.tsx`                                                          | `QueryClientProvider` で `queryClient` を渡すよう **追加**                                                                     |
+| `src/router.tsx`                                                        | `/editor/:presentationId` および新規プレゼンテーション作成用の `/editor/new` (もしくは index で list) を追加                   |
+| `src/features/slide-editor/api/usePresentationQuery.ts` (新規)          | `useQuery({ queryKey: ["presentation", id], queryFn: () => api.presentations[":id"].$get(...) })`                              |
+| `src/features/slide-editor/api/useSavePresentationMutation.ts` (新規)   | `useMutation` で `PUT /presentations/:id`。slides 全置換で送る                                                                 |
+| `src/features/slide-editor/api/useCreatePresentationMutation.ts` (新規) | `useMutation` で `POST /presentations`。成功後 `navigate(/editor/:id)`                                                         |
+| `src/features/slide-editor/page.tsx`                                    | `useParams()` で id を受け、`usePresentationQuery` で fetch → `editorActions.loadPresentation()`。Loading / Error 表示を入れる |
 
 ### D. テスト (必須)
 
-| 対象 | 変更 |
-|---|---|
-| `src/features/slide-editor/store.test.ts` | 新ドメインで全パスを書き直し |
-| `src/features/slide-editor/domain/commands.test.ts` | 同上 |
-| `src/features/slide-editor/domain/history.test.ts` | おそらく不変、念のため通すこと |
-| 新規: `src/features/slide-editor/api/*.test.ts` | msw もしくは fetch mock で `usePresentationQuery` / `useSavePresentationMutation` を Red → Green で確認 |
+| 対象                                                | 変更                                                                                                    |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `src/features/slide-editor/store.test.ts`           | 新ドメインで全パスを書き直し                                                                            |
+| `src/features/slide-editor/domain/commands.test.ts` | 同上                                                                                                    |
+| `src/features/slide-editor/domain/history.test.ts`  | おそらく不変、念のため通すこと                                                                          |
+| 新規: `src/features/slide-editor/api/*.test.ts`     | msw もしくは fetch mock で `usePresentationQuery` / `useSavePresentationMutation` を Red → Green で確認 |
 
 ---
 

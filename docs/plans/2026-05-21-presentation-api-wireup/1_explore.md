@@ -30,16 +30,16 @@ unframe-backend/
 
 ### スクリプト早見表
 
-| 操作 | コマンド |
-|---|---|
-| 全パッケージ test | `vp test` / `just test` |
-| 全パッケージ typecheck+lint+test | `vp check` / `just check` |
-| contracts test | `pnpm -C packages/contracts test` (= `vp test run`) |
-| backend test | `pnpm -C apps/backend test` (= `vp test run`) |
-| web test | web に `test` スクリプト未定義 — `vp test` のワークスペース一括実行で拾われる想定 |
-| backend build (dry-run) | `pnpm -C apps/backend build` (= `wrangler deploy --dry-run`) |
-| migration 生成 | `just db-generate` = `pnpm --filter ./apps/backend db:generate` |
-| migration 適用 | `just db-migrate` |
+| 操作                             | コマンド                                                                          |
+| -------------------------------- | --------------------------------------------------------------------------------- |
+| 全パッケージ test                | `vp test` / `just test`                                                           |
+| 全パッケージ typecheck+lint+test | `vp check` / `just check`                                                         |
+| contracts test                   | `pnpm -C packages/contracts test` (= `vp test run`)                               |
+| backend test                     | `pnpm -C apps/backend test` (= `vp test run`)                                     |
+| web test                         | web に `test` スクリプト未定義 — `vp test` のワークスペース一括実行で拾われる想定 |
+| backend build (dry-run)          | `pnpm -C apps/backend build` (= `wrangler deploy --dry-run`)                      |
+| migration 生成                   | `just db-generate` = `pnpm --filter ./apps/backend db:generate`                   |
+| migration 適用                   | `just db-migrate`                                                                 |
 
 ### ビルド依存順序
 
@@ -59,17 +59,17 @@ contracts の `exports` は `"default": "./src/api/index.ts"` のようにソー
 
 ### ファイル一覧と責務
 
-| ファイル | 責務 |
-|---|---|
-| `packages/contracts/src/api/slide-content.ts:1` | `Vec3Schema` / `TransformSchema` / `TextElementSchema` / `ModelElementSchema` / `ImageElementSchema` / `SlideElementSchema` / `SlideContentSchema` |
+| ファイル                                        | 責務                                                                                                                                                                                      |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/contracts/src/api/slide-content.ts:1` | `Vec3Schema` / `TransformSchema` / `TextElementSchema` / `ModelElementSchema` / `ImageElementSchema` / `SlideElementSchema` / `SlideContentSchema`                                        |
 | `packages/contracts/src/api/presentations.ts:1` | `CreatePresentationRequestSchema` / `UpdatePresentationRequestSchema` / `PresentationSchema` / `PresentationSummarySchema` / `PresentationListResponseSchema` / `PresentationSlideSchema` |
-| `packages/contracts/src/api/common.ts:1` | `ErrorCodeSchema` / `ErrorBodySchema` / `ErrorResponseSchema` |
-| `packages/contracts/src/api/assets.ts:1` | `InitAssetRequestSchema` / `InitAssetResponseSchema` / `StorageKeySchema` |
-| `packages/contracts/src/api/manifest.ts:1` | `ManifestElementSchema` / `ManifestSlideSchema` / `GetManifestResponseSchema` |
-| `packages/contracts/src/api/health.ts` | `HealthResponseSchema` |
-| `packages/contracts/src/api/index.ts:1` | 上記すべてを re-export (`@unframe/contracts/api`) |
-| `packages/contracts/src/db/schema.ts:1` | `assets` / `presentations` / `slides` Drizzle テーブル定義 |
-| `packages/contracts/src/db/index.ts:1` | `schema` / 各テーブルを re-export (`@unframe/contracts/db`) |
+| `packages/contracts/src/api/common.ts:1`        | `ErrorCodeSchema` / `ErrorBodySchema` / `ErrorResponseSchema`                                                                                                                             |
+| `packages/contracts/src/api/assets.ts:1`        | `InitAssetRequestSchema` / `InitAssetResponseSchema` / `StorageKeySchema`                                                                                                                 |
+| `packages/contracts/src/api/manifest.ts:1`      | `ManifestElementSchema` / `ManifestSlideSchema` / `GetManifestResponseSchema`                                                                                                             |
+| `packages/contracts/src/api/health.ts`          | `HealthResponseSchema`                                                                                                                                                                    |
+| `packages/contracts/src/api/index.ts:1`         | 上記すべてを re-export (`@unframe/contracts/api`)                                                                                                                                         |
+| `packages/contracts/src/db/schema.ts:1`         | `assets` / `presentations` / `slides` Drizzle テーブル定義                                                                                                                                |
+| `packages/contracts/src/db/index.ts:1`          | `schema` / 各テーブルを re-export (`@unframe/contracts/db`)                                                                                                                               |
 
 ### 現在の主要スキーマ構造
 
@@ -134,10 +134,10 @@ packages/contracts/src/api/manifest.test.ts         — ManifestElement / GetMan
 
 ### export 経路と consumer
 
-| エクスポートパス | 型ファイル | consumer |
-|---|---|---|
-| `@unframe/contracts/api` | `src/api/index.ts` | backend (`routes/*.ts`) / web (`src/lib/api.ts`) |
-| `@unframe/contracts/db` | `src/db/index.ts` | backend (`lib/db.ts`, `routes/*.ts`, `test/setup-db.ts`, `test/factories.ts`) |
+| エクスポートパス         | 型ファイル         | consumer                                                                      |
+| ------------------------ | ------------------ | ----------------------------------------------------------------------------- |
+| `@unframe/contracts/api` | `src/api/index.ts` | backend (`routes/*.ts`) / web (`src/lib/api.ts`)                              |
+| `@unframe/contracts/db`  | `src/db/index.ts`  | backend (`lib/db.ts`, `routes/*.ts`, `test/setup-db.ts`, `test/factories.ts`) |
 
 ### 影響範囲 (スキーマ拡張時に触る箇所)
 
@@ -155,12 +155,12 @@ packages/contracts/src/api/manifest.test.ts         — ManifestElement / GetMan
 
 `apps/backend/src/app.ts:19` の `createApp()` が `OpenAPIHono` を構築し、以下の sub-app をマウント:
 
-| サブアプリ | パス | ファイル |
-|---|---|---|
-| healthApp | `GET /health` | `src/routes/health.ts` |
-| assetsApp | `POST /assets/init` | `src/routes/assets.ts` |
+| サブアプリ       | パス                                                                                            | ファイル                      |
+| ---------------- | ----------------------------------------------------------------------------------------------- | ----------------------------- |
+| healthApp        | `GET /health`                                                                                   | `src/routes/health.ts`        |
+| assetsApp        | `POST /assets/init`                                                                             | `src/routes/assets.ts`        |
 | presentationsApp | `GET /presentations`, `GET /presentations/:id`, `POST /presentations`, `PUT /presentations/:id` | `src/routes/presentations.ts` |
-| manifestApp | `GET /presentations/:id/manifest` | `src/routes/manifest.ts` |
+| manifestApp      | `GET /presentations/:id/manifest`                                                               | `src/routes/manifest.ts`      |
 
 `AppType` は `apps/backend/src/index.ts:2` で re-export → web の `hc<AppType>` が参照。
 
@@ -194,14 +194,14 @@ interface ContextDeps {
 
 `Bindings` (`apps/backend/src/lib/env.ts:3`):
 
-| 環境変数 | 必須/任意 | デフォルト |
-|---|---|---|
-| `DATABASE_URL` | 必須 | — |
-| `SUPABASE_URL` | 必須 (URL) | — |
-| `SUPABASE_SERVICE_ROLE_KEY` | 必須 | — |
-| `SUPABASE_STORAGE_BUCKET` | 任意 | `"assets"` |
-| `CORS_ORIGINS` | 任意 | `"http://localhost:5173,http://localhost:3000"` |
-| `SIGNED_UPLOAD_URL_TTL_SECONDS` | 任意 | `3600` |
+| 環境変数                        | 必須/任意  | デフォルト                                      |
+| ------------------------------- | ---------- | ----------------------------------------------- |
+| `DATABASE_URL`                  | 必須       | —                                               |
+| `SUPABASE_URL`                  | 必須 (URL) | —                                               |
+| `SUPABASE_SERVICE_ROLE_KEY`     | 必須       | —                                               |
+| `SUPABASE_STORAGE_BUCKET`       | 任意       | `"assets"`                                      |
+| `CORS_ORIGINS`                  | 任意       | `"http://localhost:5173,http://localhost:3000"` |
+| `SIGNED_UPLOAD_URL_TTL_SECONDS` | 任意       | `3600`                                          |
 
 wrangler.toml で `[vars]` に `SUPABASE_STORAGE_BUCKET`, `CORS_ORIGINS`, `SIGNED_UPLOAD_URL_TTL_SECONDS` を定義。`DATABASE_URL` / `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` はシークレット (`wrangler secret put`)。
 
@@ -219,13 +219,13 @@ wrangler.toml で `[vars]` に `SUPABASE_STORAGE_BUCKET`, `CORS_ORIGINS`, `SIGNE
 
 ### テスト構成
 
-| ファイル | 内容 |
-|---|---|
-| `apps/backend/src/app.test.ts` | health / CORS / OpenAPI spec |
+| ファイル                                        | 内容                                                       |
+| ----------------------------------------------- | ---------------------------------------------------------- |
+| `apps/backend/src/app.test.ts`                  | health / CORS / OpenAPI spec                               |
 | `apps/backend/src/routes/presentations.test.ts` | POST/PUT/GET 各ルートの契約テスト (P1〜P8, E1〜E3, T1〜T2) |
-| `apps/backend/src/routes/assets.test.ts` | POST /assets/init |
-| `apps/backend/src/routes/manifest.test.ts` | GET /presentations/:id/manifest |
-| `apps/backend/src/lib/storage.test.ts` | `getPublicUrl` のセキュリティガード |
+| `apps/backend/src/routes/assets.test.ts`        | POST /assets/init                                          |
+| `apps/backend/src/routes/manifest.test.ts`      | GET /presentations/:id/manifest                            |
+| `apps/backend/src/lib/storage.test.ts`          | `getPublicUrl` のセキュリティガード                        |
 
 **テストインフラ**:
 
@@ -253,54 +253,62 @@ wrangler.toml で `[vars]` に `SUPABASE_STORAGE_BUCKET`, `CORS_ORIGINS`, `SIGNE
 interface ElementBase {
   id: string;
   type: string;
-  x: number; y: number; z: number;  // ← 座標がフラット
-  width: number; height: number;
-  rotation: number;                   // ← 単一スカラー
+  x: number;
+  y: number;
+  z: number; // ← 座標がフラット
+  width: number;
+  height: number;
+  rotation: number; // ← 単一スカラー
 }
 
 interface TextElement extends ElementBase {
   type: "text";
-  content: string;     // ← contracts では "text" フィールド名
-  fontSize: number; fontColor: string; fontFamily: string;
-  fontWeight: "normal"|"bold"; textAlign: "left"|"center"|"right";
+  content: string; // ← contracts では "text" フィールド名
+  fontSize: number;
+  fontColor: string;
+  fontFamily: string;
+  fontWeight: "normal" | "bold";
+  textAlign: "left" | "center" | "right";
 }
 
 interface ImageElement extends ElementBase {
   type: "image";
   assetId: AssetId;
-  src: string;   // ← contracts には src なし (read-only, backend が補完)
+  src: string; // ← contracts には src なし (read-only, backend が補完)
   alt?: string;
 }
 
 interface ModelElement extends ElementBase {
   type: "model";
   assetId: AssetId;
-  src: string;   // ← 同上
+  src: string; // ← 同上
   displayName: string;
-  modelRotation?: { x, y, z };  // ← 廃止予定 (0_brief)
+  modelRotation?: { x; y; z }; // ← 廃止予定 (0_brief)
 }
 
 interface ShapeElement extends ElementBase {
-  type: "shape";   // ← contracts に存在しない → 追加必要
-  shape: "rectangle"|"ellipse";
-  fillColor: string; strokeColor: string; strokeWidth: number;
+  type: "shape"; // ← contracts に存在しない → 追加必要
+  shape: "rectangle" | "ellipse";
+  fillColor: string;
+  strokeColor: string;
+  strokeWidth: number;
 }
 ```
 
 **contracts との主な乖離点**:
 
-| 項目 | web (domain/presentation.ts) | contracts (slide-content.ts) |
-|---|---|---|
-| 座標表現 | `x, y, z, width, height, rotation` (フラット) | `transform: { position, rotation, scale }` (Vec3) |
-| text フィールド名 | `content` | `text` |
-| text の追加props | `fontSize` / `fontColor` / `fontFamily` / `fontWeight` / `textAlign` | なし |
-| image の `src` | あり | なし |
-| model の `src` | あり | なし |
-| model の `displayName` | あり | なし |
-| model の `modelRotation` | あり | なし |
-| shape 要素 | あり | なし |
-| element id 生成 | `createId("el")` — `${prefix}_${Date.now().toString(36)}${random}` | `crypto.randomUUID()` (UUID) |
-| Slide 型 | `{ id, order, background, elements, notes }` | DB: `slides` テーブルに `background`/`notes` カラムなし |
+| 項目                     | web (domain/presentation.ts)                                         | contracts (slide-content.ts)                            |
+| ------------------------ | -------------------------------------------------------------------- | ------------------------------------------------------- |
+| 座標表現                 | `x, y, z, width, height, rotation` (フラット)                        | `transform: { position, rotation, scale }` (Vec3)       |
+| text フィールド名        | `content`                                                            | `text`                                                  |
+| text の追加props         | `fontSize` / `fontColor` / `fontFamily` / `fontWeight` / `textAlign` | なし                                                    |
+| image の `src`           | あり                                                                 | なし                                                    |
+| model の `src`           | あり                                                                 | なし                                                    |
+| model の `displayName`   | あり                                                                 | なし                                                    |
+| model の `modelRotation` | あり                                                                 | なし                                                    |
+| shape 要素               | あり                                                                 | なし                                                    |
+| element id 生成          | `createId("el")` — `${prefix}_${Date.now().toString(36)}${random}`   | `crypto.randomUUID()` (UUID)                            |
+| Slide 型                 | `{ id, order, background, elements, notes }`                         | DB: `slides` テーブルに `background`/`notes` カラムなし |
 
 `createId()` の実装は `apps/web/src/features/slide-editor/domain/presentation.ts:84-88`。UUID ではなくプレフィックス付きランダム文字列を生成しており、contracts の `z.string().uuid()` バリデーションを通過しない。
 
@@ -312,7 +320,7 @@ interface ShapeElement extends ElementBase {
 export default function SlideEditorPage() {
   useEffect(() => {
     if (!useEditorStore.getState().presentation) {
-      editorActions.loadPresentation(createDemoPresentation());  // ← デモデータをロード
+      editorActions.loadPresentation(createDemoPresentation()); // ← デモデータをロード
     }
   }, []);
   // backend への HTTP 呼び出しは一切ない
@@ -324,7 +332,7 @@ export default function SlideEditorPage() {
 ```ts
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/",       // ← presentationId パラメータなし。`/editor/:presentationId` は存在しない
+  path: "/", // ← presentationId パラメータなし。`/editor/:presentationId` は存在しない
   component: SlideEditorPage,
 });
 ```
@@ -352,11 +360,11 @@ export const api = hc<AppType>(BASE_URL);
 
 ### テスト構成
 
-| ファイル | 内容 |
-|---|---|
-| `apps/web/src/features/slide-editor/store.test.ts` | zustand store の統合テスト (addElement / updateElement / undo / addSlide / removeSlide) |
-| `apps/web/src/features/slide-editor/domain/commands.test.ts` | コマンドパターン + HistoryManager 連動 (add/remove/update element) |
-| `apps/web/src/features/slide-editor/domain/history.test.ts` | HistoryManager 単体 (execute/undo/redo/capacity/clear) |
+| ファイル                                                     | 内容                                                                                    |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `apps/web/src/features/slide-editor/store.test.ts`           | zustand store の統合テスト (addElement / updateElement / undo / addSlide / removeSlide) |
+| `apps/web/src/features/slide-editor/domain/commands.test.ts` | コマンドパターン + HistoryManager 連動 (add/remove/update element)                      |
+| `apps/web/src/features/slide-editor/domain/history.test.ts`  | HistoryManager 単体 (execute/undo/redo/capacity/clear)                                  |
 
 **web の `package.json` に `test` スクリプトがない**。`vp test` ワークスペース一括実行で動作する前提と推測される。テストは pure TS (DOM API 不使用)、`@testing-library` 依存なし。
 

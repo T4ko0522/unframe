@@ -24,15 +24,23 @@ export const assets = pgTable("assets", {
 export type Asset = typeof assets.$inferSelect;
 export type NewAsset = typeof assets.$inferInsert;
 
-export const presentations = pgTable("presentations", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  title: text("title").notNull(),
-  thumbnailAssetId: uuid("thumbnail_asset_id").references(() => assets.id, {
-    onDelete: "set null",
+export const presentations = pgTable(
+  "presentations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    singletonKey: integer("singleton_key").default(1).notNull(),
+    title: text("title").notNull(),
+    thumbnailAssetId: uuid("thumbnail_asset_id").references(() => assets.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+  },
+  (table) => ({
+    singleton: unique("presentations_singleton_uq").on(table.singletonKey),
+    singletonKeyIsOne: check("presentations_singleton_key_is_one", sql`${table.singletonKey} = 1`),
   }),
-  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
-});
+);
 
 export type Presentation = typeof presentations.$inferSelect;
 export type NewPresentation = typeof presentations.$inferInsert;

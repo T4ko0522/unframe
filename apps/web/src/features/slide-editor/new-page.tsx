@@ -38,9 +38,7 @@ export default function NewPresentationPage() {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-slate-50 p-8 text-center">
         <div className="max-w-md space-y-3 text-sm text-slate-600">
-          <h1 className="text-base font-semibold text-slate-800">
-            プレゼンの準備に失敗しました
-          </h1>
+          <h1 className="text-base font-semibold text-slate-800">プレゼンの準備に失敗しました</h1>
           <p className="text-xs text-slate-500">
             {mutation.error instanceof Error ? mutation.error.message : "Unknown error"}
           </p>

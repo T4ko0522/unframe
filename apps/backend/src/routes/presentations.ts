@@ -157,6 +157,15 @@ async function loadSlideRows(db: DB, presentationId: string): Promise<SlideRow[]
     .orderBy(asc(slides.orderIndex));
 }
 
+async function loadSingletonPresentationId(db: DB): Promise<string | null> {
+  const [existing] = await db
+    .select({ id: presentations.id })
+    .from(presentations)
+    .orderBy(asc(presentations.createdAt))
+    .limit(1);
+  return existing?.id ?? null;
+}
+
 /** 全 stored slides の image / model 要素に `src` を埋めて response 用 slides を作る */
 async function expandSlidesForResponse(
   db: DB,
@@ -224,6 +233,9 @@ export const presentationsApp = new OpenAPIHono<AppEnv>()
     const body = c.req.valid("json");
     const db = c.get("db");
 
+    const existingId = await loadSingletonPresentationId(db);
+    if (existingId) return c.json({ id: existingId }, 201);
+
     const slidesInput = body.slides ?? [{ content: EMPTY_CONTENT }];
 
     const assetIds: string[] = [];
@@ -232,6 +244,13 @@ export const presentationsApp = new OpenAPIHono<AppEnv>()
     await verifyAssetsExist(db, assetIds, "slides[].content.elements[].assetId / thumbnailAssetId");
 
     const presentationId = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select({ id: presentations.id })
+        .from(presentations)
+        .orderBy(asc(presentations.createdAt))
+        .limit(1);
+      if (existing) return existing.id;
+
       const [pres] = await tx
         .insert(presentations)
         .values({

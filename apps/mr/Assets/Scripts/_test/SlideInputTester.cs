@@ -61,10 +61,10 @@ public class SlideInputTester : MonoBehaviour
 
     private static bool ReadControllerButtonPressed(UnityEngine.XR.InputDevice device, float triggerPressThreshold)
     {
-        bool primaryButton = TryGetBool(device, CommonUsages.primaryButton);
-        bool secondaryButton = TryGetBool(device, CommonUsages.secondaryButton);
-        bool triggerButton = TryGetBool(device, CommonUsages.triggerButton);
-        float triggerValue = TryGetFloat(device, CommonUsages.trigger);
+        bool primaryButton = TryGetBool(device, UnityEngine.XR.CommonUsages.primaryButton);
+        bool secondaryButton = TryGetBool(device, UnityEngine.XR.CommonUsages.secondaryButton);
+        bool triggerButton = TryGetBool(device, UnityEngine.XR.CommonUsages.triggerButton);
+        float triggerValue = TryGetFloat(device, UnityEngine.XR.CommonUsages.trigger);
 
         return IsControllerButtonPressed(
             primaryButton,

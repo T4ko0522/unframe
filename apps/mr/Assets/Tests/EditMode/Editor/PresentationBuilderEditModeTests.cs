@@ -36,6 +36,25 @@ public class PresentationBuilderEditModeTests
         + "\"updatedAt\":\"2026-05-29T00:00:00.000Z\""
         + "}";
 
+    private const string JsonWithTextOnlySlide =
+        "{"
+        + "\"presentationId\":\"presentation-2\","
+        + "\"title\":\"Text Only\","
+        + "\"slides\":[{"
+        + "\"id\":\"slide-1\","
+        + "\"orderIndex\":0,"
+        + "\"elements\":["
+        + "{"
+        + "\"type\":\"text\","
+        + "\"id\":\"text-1\","
+        + "\"transform\":{\"position\":{\"x\":0,\"y\":1,\"z\":2},\"rotation\":{\"x\":0,\"y\":0,\"z\":0},\"scale\":{\"x\":1,\"y\":1,\"z\":1}},"
+        + "\"text\":\"Hello\""
+        + "}"
+        + "]"
+        + "}],"
+        + "\"updatedAt\":\"2026-05-29T00:00:00.000Z\""
+        + "}";
+
     private GameObject builderObject;
     private GameObject builtRoot;
     private GameObject localTestModelPrefab;
@@ -77,10 +96,22 @@ public class PresentationBuilderEditModeTests
 
         BuiltSlide slide = built.slides[0];
         Assert.That(slide.elementIds, Is.EquivalentTo(new[] { "text-1", "image-1", "model-1" }));
+        Assert.That(slide.planeAnchor, Is.Not.Null);
+        Assert.That(slide.planeAnchor.name, Is.EqualTo("anker"));
+        Assert.That(slide.planeAnchor.transform.parent, Is.EqualTo(slide.slideRoot.transform));
+        Assert.That(slide.backgroundPanel, Is.EqualTo(slide.objectsByElementId["image-1"]));
 
         AssertElement(slide, "text-1", "Text_text-1", "text");
         AssertElement(slide, "image-1", "Image_image-1", "image");
         AssertElement(slide, "model-1", "Model_model-1", "model");
+
+        Assert.That(slide.objectsByElementId["text-1"].transform.parent, Is.EqualTo(slide.planeAnchor.transform));
+        Assert.That(slide.objectsByElementId["image-1"].transform.parent, Is.EqualTo(slide.planeAnchor.transform));
+        Assert.That(slide.objectsByElementId["model-1"].transform.parent, Is.EqualTo(slide.slideRoot.transform));
+        Assert.That(slide.objectsByElementId["text-1"].transform.localPosition.z, Is.EqualTo(0f));
+        Assert.That(slide.objectsByElementId["image-1"].transform.localPosition.z, Is.GreaterThan(0f));
+        float backgroundPanelSlideZ = slide.slideRoot.transform.InverseTransformPoint(slide.backgroundPanel.transform.position).z;
+        Assert.That(slide.planeAnchor.transform.localPosition.z, Is.LessThan(backgroundPanelSlideZ));
 
         TextMeshPro text = slide.objectsByElementId["text-1"].GetComponent<TextMeshPro>();
         Assert.That(text.color, Is.EqualTo(Color.black));
@@ -114,6 +145,30 @@ public class PresentationBuilderEditModeTests
         Assert.That(modelObject.name, Is.EqualTo("Model_model-1"));
         Assert.That(modelObject.GetComponent<Renderer>(), Is.Not.Null);
         Assert.That(modelObject, Is.Not.SameAs(localTestModelPrefab));
+    }
+
+    [Test]
+    public void BuildFromJson_CreatesFallbackBackgroundPanelForTextOnlySlides()
+    {
+        builderObject = new GameObject("PresentationBuilderTest");
+        PresentationBuilder builder = builderObject.AddComponent<PresentationBuilder>();
+        builderObject.AddComponent<TextElementFactory>();
+        builderObject.AddComponent<ImageElementFactory>();
+        builderObject.AddComponent<ModelElementFactory>();
+
+        BuiltPresentation built = builder.BuildFromJson(JsonWithTextOnlySlide);
+
+        Assert.That(built, Is.Not.Null);
+        builtRoot = built.presentationRoot;
+
+        BuiltSlide slide = built.slides[0];
+        Assert.That(slide.planeAnchor, Is.Not.Null);
+        Assert.That(slide.backgroundPanel, Is.Not.Null);
+        Assert.That(slide.backgroundPanel.name, Is.EqualTo("BackgroundPanel_slide-1"));
+        Assert.That(slide.backgroundPanel.transform.parent, Is.EqualTo(slide.planeAnchor.transform));
+        Assert.That(slide.objectsByElementId["text-1"].transform.parent, Is.EqualTo(slide.planeAnchor.transform));
+        Assert.That(slide.objectsByElementId["text-1"].transform.localPosition.z, Is.EqualTo(0f));
+        Assert.That(slide.backgroundPanel.transform.localPosition.z, Is.GreaterThan(0f));
     }
 
     [Test]

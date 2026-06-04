@@ -2,10 +2,15 @@ using UnityEngine;
 
 public class PresentationBuilder : MonoBehaviour
 {
+    private const string PlaneAnchorName = "anker";
+
     [SerializeField] private TextElementFactory textElementFactory;
     [SerializeField] private ImageElementFactory imageElementFactory;
     [SerializeField] private ModelElementFactory modelElementFactory;
     [SerializeField] private SlideController slideController;
+    [SerializeField] private float backgroundPanelBackOffset = 0.01f;
+    [SerializeField] private Vector3 defaultBackgroundPanelPosition = new Vector3(0f, 1f, 1.2f);
+    [SerializeField] private Vector3 defaultBackgroundPanelScale = new Vector3(1.8f, 1.1f, 1f);
 
     private BuiltPresentation currentBuiltPresentation;
     private ManifestResponse currentManifest;
@@ -58,20 +63,29 @@ public class PresentationBuilder : MonoBehaviour
             GameObject slideRoot = new GameObject($"Slide_{slide.orderIndex}_{slide.id}");
             slideRoot.transform.SetParent(presentationRoot.transform, false);
 
+            ManifestElement backgroundPanelElement = FindBackgroundPanelElement(slide);
+            Vector3 backgroundPanelPosition = ResolveBackgroundPanelPosition(slide, backgroundPanelElement);
+            Vector3 planeAnchorPosition = ResolvePlaneAnchorPosition(backgroundPanelPosition);
+            GameObject planeAnchor = CreatePlaneAnchor(slideRoot.transform, planeAnchorPosition);
+
             BuiltSlide builtSlide = new BuiltSlide
             {
                 slideId = slide.id,
                 orderIndex = slide.orderIndex,
-                slideRoot = slideRoot
+                slideRoot = slideRoot,
+                planeAnchor = planeAnchor
             };
 
             foreach (ManifestElement element in slide.elements)
             {
+                bool isPlaneElement = IsPlaneElement(element);
+                bool isBackgroundPanelElement = element == backgroundPanelElement;
+
                 GameObject createdObject = CreateElementObject(
                     manifest,
                     slide,
                     element,
-                    slideRoot.transform
+                    isPlaneElement ? planeAnchor.transform : slideRoot.transform
                 );
 
                 if (createdObject == null)
@@ -79,10 +93,30 @@ public class PresentationBuilder : MonoBehaviour
                     continue;
                 }
 
+                if (isPlaneElement)
+                {
+                    ApplyPlaneElementTransform(createdObject, element.transform, planeAnchorPosition, isBackgroundPanelElement);
+                }
+
+                if (isBackgroundPanelElement)
+                {
+                    builtSlide.backgroundPanel = createdObject;
+                }
+
                 AddMetaData(createdObject, manifest, slide, element);
 
                 builtSlide.elementIds.Add(element.id);
                 builtSlide.objectsByElementId[element.id] = createdObject;
+            }
+
+            if (builtSlide.backgroundPanel == null)
+            {
+                builtSlide.backgroundPanel = CreateDefaultBackgroundPanel(
+                    slide,
+                    planeAnchor.transform,
+                    backgroundPanelPosition,
+                    planeAnchorPosition
+                );
             }
 
             built.slides.Add(builtSlide);
@@ -125,6 +159,7 @@ public class PresentationBuilder : MonoBehaviour
                 return textElementFactory.Create(element, slideParent);
 
             case "image":
+            case "background":
                 if (imageElementFactory == null)
                 {
                     Debug.LogError($"PresentationBuilder: imageElementFactory is not assigned for element: {element.id}");
@@ -146,6 +181,208 @@ public class PresentationBuilder : MonoBehaviour
                 Debug.LogWarning($"Unknown element type: {element.type}");
                 return null;
         }
+    }
+
+    private static GameObject CreatePlaneAnchor(Transform slideParent, Vector3 planeAnchorPosition)
+    {
+        GameObject planeAnchor = new GameObject(PlaneAnchorName);
+        planeAnchor.transform.SetParent(slideParent, false);
+        planeAnchor.transform.localPosition = planeAnchorPosition;
+        planeAnchor.transform.localRotation = Quaternion.identity;
+        planeAnchor.transform.localScale = Vector3.one;
+
+        return planeAnchor;
+    }
+
+    private ManifestElement FindBackgroundPanelElement(ManifestSlide slide)
+    {
+        if (slide?.elements == null)
+        {
+            return null;
+        }
+
+        foreach (ManifestElement element in slide.elements)
+        {
+            if (element != null && element.type == "background")
+            {
+                return element;
+            }
+        }
+
+        foreach (ManifestElement element in slide.elements)
+        {
+            if (element != null && element.type == "image")
+            {
+                return element;
+            }
+        }
+
+        return null;
+    }
+
+    private Vector3 ResolveBackgroundPanelPosition(ManifestSlide slide, ManifestElement backgroundPanelElement)
+    {
+        if (backgroundPanelElement?.transform?.position != null)
+        {
+            return ToVector3(backgroundPanelElement.transform.position);
+        }
+
+        ManifestElement firstPlaneElement = FindFirstPlaneElement(slide);
+        if (firstPlaneElement?.transform?.position != null)
+        {
+            Vector3 firstPlaneElementPosition = ToVector3(firstPlaneElement.transform.position);
+            firstPlaneElementPosition.z += backgroundPanelBackOffset;
+            return firstPlaneElementPosition;
+        }
+
+        return defaultBackgroundPanelPosition;
+    }
+
+    private ManifestElement FindFirstPlaneElement(ManifestSlide slide)
+    {
+        if (slide?.elements == null)
+        {
+            return null;
+        }
+
+        foreach (ManifestElement element in slide.elements)
+        {
+            if (IsPlaneElement(element))
+            {
+                return element;
+            }
+        }
+
+        return null;
+    }
+
+    private Vector3 ResolvePlaneAnchorPosition(Vector3 backgroundPanelPosition)
+    {
+        return new Vector3(
+            0f,
+            0f,
+            backgroundPanelPosition.z - backgroundPanelBackOffset
+        );
+    }
+
+    private void ApplyPlaneElementTransform(
+        GameObject createdObject,
+        ManifestTransform sourceTransform,
+        Vector3 planeAnchorPosition,
+        bool isBackgroundPanelElement
+    )
+    {
+        TransformApplier.Apply(
+            createdObject,
+            CreatePlaneElementTransform(sourceTransform, planeAnchorPosition, isBackgroundPanelElement)
+        );
+    }
+
+    private ManifestTransform CreatePlaneElementTransform(
+        ManifestTransform sourceTransform,
+        Vector3 planeAnchorPosition,
+        bool isBackgroundPanelElement
+    )
+    {
+        Vector3 sourcePosition = sourceTransform?.position != null
+            ? ToVector3(sourceTransform.position)
+            : Vector3.zero;
+
+        Vector3 localPosition = new Vector3(
+            sourcePosition.x - planeAnchorPosition.x,
+            sourcePosition.y - planeAnchorPosition.y,
+            isBackgroundPanelElement ? backgroundPanelBackOffset : 0f
+        );
+
+        return new ManifestTransform
+        {
+            position = ToManifestVector3(localPosition),
+            rotation = sourceTransform?.rotation ?? ToManifestVector3(Vector3.zero),
+            scale = sourceTransform?.scale ?? ToManifestVector3(Vector3.one)
+        };
+    }
+
+    private GameObject CreateDefaultBackgroundPanel(
+        ManifestSlide slide,
+        Transform planeAnchor,
+        Vector3 backgroundPanelPosition,
+        Vector3 planeAnchorPosition
+    )
+    {
+        GameObject backgroundPanel = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        backgroundPanel.name = $"BackgroundPanel_{slide.id}";
+        backgroundPanel.transform.SetParent(planeAnchor, false);
+        backgroundPanel.transform.localPosition = new Vector3(
+            backgroundPanelPosition.x - planeAnchorPosition.x,
+            backgroundPanelPosition.y - planeAnchorPosition.y,
+            backgroundPanelBackOffset
+        );
+        backgroundPanel.transform.localRotation = Quaternion.identity;
+        backgroundPanel.transform.localScale = defaultBackgroundPanelScale;
+        SetSolidColor(backgroundPanel, Color.white);
+
+        return backgroundPanel;
+    }
+
+    private static bool IsPlaneElement(ManifestElement element)
+    {
+        return element != null &&
+            (element.type == "text" || element.type == "image" || element.type == "background");
+    }
+
+    private static Vector3 ToVector3(ManifestVector3 vector)
+    {
+        return new Vector3(vector.x, vector.y, vector.z);
+    }
+
+    private static ManifestVector3 ToManifestVector3(Vector3 vector)
+    {
+        return new ManifestVector3
+        {
+            x = vector.x,
+            y = vector.y,
+            z = vector.z
+        };
+    }
+
+    private static void SetSolidColor(GameObject target, Color color)
+    {
+        Renderer renderer = target.GetComponent<Renderer>();
+        if (renderer == null)
+        {
+            Debug.LogError("PresentationBuilder: default background Renderer not found");
+            return;
+        }
+
+        Shader shader = Shader.Find("Unlit/Color");
+        if (shader == null)
+        {
+            shader = Shader.Find("Universal Render Pipeline/Unlit");
+        }
+
+        if (shader == null)
+        {
+            shader = Shader.Find("Sprites/Default");
+        }
+
+        if (shader == null)
+        {
+            Debug.LogError("PresentationBuilder: default background shader not found");
+            return;
+        }
+
+        Material material = new Material(shader);
+        if (material.HasProperty("_BaseColor"))
+        {
+            material.SetColor("_BaseColor", color);
+        }
+
+        if (material.HasProperty("_Color"))
+        {
+            material.SetColor("_Color", color);
+        }
+
+        renderer.material = material;
     }
 
     private void AddMetaData(

@@ -4,11 +4,10 @@
  * - hono RPC の `api` を使うと AppType の推論が深く、テスト時のモックが噛みづらいので、
  *   実 fetch は `global.fetch` 直接呼び出しで統一する。
  * - レスポンスは contracts の Zod スキーマで **必ず** パースし、web ドメインへ詰め替える。
- * - エラーは backend の `ErrorResponseSchema` (envelope) を試行解釈し、`ApiError` として投げる。
+ * - 共通の HTTP ユーティリティ (`apiUrl` / `parseError` / `ApiError`) は `./http` に集約。
  */
 
 import {
-  ErrorResponseSchema,
   PresentationCreatedResponseSchema,
   PresentationSchema,
   type CreatePresentationRequest,
@@ -20,38 +19,7 @@ import {
   type Presentation,
   type Slide,
 } from "../domain/presentation";
-
-export class ApiError extends Error {
-  constructor(
-    message: string,
-    public readonly status: number,
-    public readonly code: string | undefined,
-  ) {
-    super(message);
-    this.name = "ApiError";
-  }
-}
-
-async function parseError(res: Response): Promise<ApiError> {
-  let body: unknown;
-  try {
-    body = await res.json();
-  } catch {
-    return new ApiError(`Request failed: ${res.status} ${res.statusText}`, res.status, undefined);
-  }
-  const parsed = ErrorResponseSchema.safeParse(body);
-  if (parsed.success) {
-    return new ApiError(parsed.data.error.message, res.status, parsed.data.error.code);
-  }
-  return new ApiError(`Request failed: ${res.status} ${res.statusText}`, res.status, undefined);
-}
-
-function url(path: string): string {
-  // import.meta.env はモジュール初期化時のスナップショットを返すので、テストの `vi.stubEnv`
-  // に追従させるため毎回読み出す。末尾の `/` は両端で吸収する。
-  const base = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
-  return `${base}${path}`;
-}
+import { apiUrl as url, parseError } from "./http";
 
 export async function fetchPresentation(id: string): Promise<Presentation> {
   const res = await fetch(url(`/presentations/${id}`), {

@@ -64,8 +64,8 @@ export async function fetchPresentation(id: string): Promise<Presentation> {
 }
 
 /**
- * 新規プレゼンを作成する。slides を省略するとサーバが空 1 枚を自動生成する
- * (handover §4.3 / backend: `slides` 省略 → orderIndex=0 の空 content を 1 枚生成)。
+ * プレゼンを作成する。現状サーバは 1 つだけ保持するため、既存がある場合はその id が返る。
+ * slides を省略すると、新規作成時のみサーバが空 1 枚を自動生成する。
  */
 export async function createPresentation(input: {
   title: string;

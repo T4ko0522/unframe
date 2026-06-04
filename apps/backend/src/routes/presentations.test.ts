@@ -67,6 +67,21 @@ describe("POST /presentations", () => {
     expect(slideRows[0]?.content.elements).toEqual([]);
   });
 
+  it("P1d: returns the existing presentation instead of creating a second one", async () => {
+    const first = await jsonRequest(app, "POST", "/presentations", { title: "First" });
+    expect(first.status).toBe(201);
+    const firstBody = (await first.json()) as { id: string };
+
+    const second = await jsonRequest(app, "POST", "/presentations", { title: "Second" });
+    expect(second.status).toBe(201);
+    const secondBody = (await second.json()) as { id: string };
+
+    expect(secondBody.id).toBe(firstBody.id);
+    const presentationRows = await db.select().from(presentations);
+    expect(presentationRows).toHaveLength(1);
+    expect(presentationRows[0]?.title).toBe("First");
+  });
+
   it("P1c: persists multiple slides with orderIndex 0..N-1", async () => {
     const res = await jsonRequest(app, "POST", "/presentations", {
       title: "Multi",
@@ -289,7 +304,7 @@ describe("GET /presentations/:id", () => {
 });
 
 describe("GET /presentations", () => {
-  it("P7: returns the list sorted by created_at desc with thumbnailUrl", async () => {
+  it("P7: returns the singleton presentation list with thumbnailUrl", async () => {
     const thumb = await insertAsset(db, { mimeType: "image/png" });
     const first = await jsonRequest(app, "POST", "/presentations", {
       title: "First",
@@ -297,8 +312,6 @@ describe("GET /presentations", () => {
       slides: [{ content: emptyContent() }],
     });
     const firstId = ((await first.json()) as { id: string }).id;
-    // created_at が決定的に異なるよう少しスリープ
-    await new Promise((r) => setTimeout(r, 20));
     const second = await jsonRequest(app, "POST", "/presentations", {
       title: "Second",
       slides: [{ content: emptyContent() }],
@@ -307,11 +320,10 @@ describe("GET /presentations", () => {
     const res = await jsonRequest(app, "GET", "/presentations");
     expect(res.status).toBe(200);
     const body = PresentationListResponseSchema.parse(await res.json());
-    expect(body.presentations.map((p) => p.id)).toEqual([secondId, firstId]);
+    expect(secondId).toBe(firstId);
+    expect(body.presentations.map((p) => p.id)).toEqual([firstId]);
     const firstSummary = body.presentations.find((p) => p.id === firstId);
-    const secondSummary = body.presentations.find((p) => p.id === secondId);
     expect(firstSummary?.thumbnailUrl).toContain(thumb.id);
-    expect(secondSummary?.thumbnailUrl).toBeNull();
   });
 });
 

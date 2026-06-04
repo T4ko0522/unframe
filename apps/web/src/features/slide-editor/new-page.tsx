@@ -4,8 +4,8 @@ import { useCreatePresentationMutation } from "./api/useCreatePresentationMutati
 
 /**
  * /editor/new — マウント時に POST /presentations を 1 回だけ投げ、返ってきた id で
- * /editor/:presentationId へ replace 遷移する。サーバが空 1 枚スライドを自動生成する
- * (handover §4.3) ので、web からは title だけ送れば編集状態に入れる。
+ * /editor/:presentationId へ replace 遷移する。サーバは現状 1 つだけ許可しているので、
+ * 既存プレゼンがある場合はその id が返る。
  *
  * 実装ノート: React 18+ の StrictMode (dev) では mount→fake-unmount→remount が起きる。
  * このとき `mutate(input, { onSuccess })` の per-call コールバックは捨てられ、navigate が
@@ -38,9 +38,7 @@ export default function NewPresentationPage() {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-slate-50 p-8 text-center">
         <div className="max-w-md space-y-3 text-sm text-slate-600">
-          <h1 className="text-base font-semibold text-slate-800">
-            新規プレゼンの作成に失敗しました
-          </h1>
+          <h1 className="text-base font-semibold text-slate-800">プレゼンの準備に失敗しました</h1>
           <p className="text-xs text-slate-500">
             {mutation.error instanceof Error ? mutation.error.message : "Unknown error"}
           </p>
@@ -62,7 +60,7 @@ export default function NewPresentationPage() {
 
   return (
     <div className="flex h-screen w-screen items-center justify-center text-sm text-slate-500">
-      新規プレゼンを作成しています…
+      プレゼンを準備しています…
     </div>
   );
 }

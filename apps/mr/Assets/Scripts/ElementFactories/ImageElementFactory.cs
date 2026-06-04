@@ -59,8 +59,12 @@ public class ImageElementFactory : MonoBehaviour
             yield break;
         }
 
-        Material material = new Material(Shader.Find("Unlit/Texture"));
-        material.mainTexture = texture;
+        Material material = PresentationPlaneMaterialFactory.Create(texture, Color.white);
+        if (material == null)
+        {
+            yield break;
+        }
+
         renderer.material = material;
     }
 
@@ -73,32 +77,10 @@ public class ImageElementFactory : MonoBehaviour
             return;
         }
 
-        Shader shader = Shader.Find("Unlit/Color");
-        if (shader == null)
+        Material material = PresentationPlaneMaterialFactory.CreateSolid(color);
+        if (material == null)
         {
-            shader = Shader.Find("Universal Render Pipeline/Unlit");
-        }
-
-        if (shader == null)
-        {
-            shader = Shader.Find("Sprites/Default");
-        }
-
-        if (shader == null)
-        {
-            Debug.LogError("ImageElementFactory: solid color shader not found");
             return;
-        }
-
-        Material material = new Material(shader);
-        if (material.HasProperty("_BaseColor"))
-        {
-            material.SetColor("_BaseColor", color);
-        }
-
-        if (material.HasProperty("_Color"))
-        {
-            material.SetColor("_Color", color);
         }
 
         renderer.material = material;

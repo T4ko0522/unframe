@@ -354,32 +354,10 @@ public class PresentationBuilder : MonoBehaviour
             return;
         }
 
-        Shader shader = Shader.Find("Unlit/Color");
-        if (shader == null)
+        Material material = PresentationPlaneMaterialFactory.CreateSolid(color);
+        if (material == null)
         {
-            shader = Shader.Find("Universal Render Pipeline/Unlit");
-        }
-
-        if (shader == null)
-        {
-            shader = Shader.Find("Sprites/Default");
-        }
-
-        if (shader == null)
-        {
-            Debug.LogError("PresentationBuilder: default background shader not found");
             return;
-        }
-
-        Material material = new Material(shader);
-        if (material.HasProperty("_BaseColor"))
-        {
-            material.SetColor("_BaseColor", color);
-        }
-
-        if (material.HasProperty("_Color"))
-        {
-            material.SetColor("_Color", color);
         }
 
         renderer.material = material;

@@ -35,7 +35,7 @@ export function EditorTopBar() {
       fontColor: "#1f2937",
       fontFamily: "Inter, sans-serif",
       fontWeight: "normal",
-      textAlign: "left",
+      textAlign: "center",
     };
     editorActions.addElement(el);
   }

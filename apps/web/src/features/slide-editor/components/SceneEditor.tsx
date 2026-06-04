@@ -13,10 +13,10 @@ import {
 import {
   Box3,
   CanvasTexture,
-  Color,
   DoubleSide,
   MathUtils,
   Mesh,
+  Plane,
   type Object3D,
   SRGBColorSpace,
   Vector3,
@@ -35,6 +35,7 @@ import {
 const PX_PER_UNIT = 100;
 const SLIDE_W = SLIDE_WIDTH / PX_PER_UNIT;
 const SLIDE_H = SLIDE_HEIGHT / PX_PER_UNIT;
+const MIN_ELEMENT_SIZE = 20;
 
 type TransformTool = "move" | "scale" | "rotate";
 
@@ -50,6 +51,18 @@ interface WorldRect {
   z: number;
   w: number;
   h: number;
+}
+
+interface PlaneDragState {
+  pointerId: number;
+  offset: Vector3;
+  moved: boolean;
+}
+
+interface ScaleSession {
+  elementId: string;
+  transform: SlideElement["transform"];
+  fontSize: number | null;
 }
 
 function toWorldRect(el: SlideElement, tieBreaker = 0): WorldRect {
@@ -72,6 +85,88 @@ function fromWorldPosition(el: SlideElement, obj: Object3D) {
   return { x, y, z };
 }
 
+function fromWorldCenter(center: Vector3, width: number, height: number) {
+  return {
+    x: Math.round(center.x * PX_PER_UNIT + SLIDE_WIDTH / 2 - width / 2),
+    y: Math.round(-center.y * PX_PER_UNIT + SLIDE_HEIGHT / 2 - height / 2),
+  };
+}
+
+function setPointerCapture(e: ThreeEvent<PointerEvent>) {
+  if (e.target instanceof Element) e.target.setPointerCapture(e.pointerId);
+}
+
+function releasePointerCapture(e: ThreeEvent<PointerEvent>) {
+  if (e.target instanceof Element && e.target.hasPointerCapture(e.pointerId)) {
+    e.target.releasePointerCapture(e.pointerId);
+  }
+}
+
+function usePlaneDrag<T extends Object3D>(
+  ref: { current: T | null },
+  element: SlideElement,
+  enabled: boolean,
+) {
+  const dragState = useRef<PlaneDragState | null>(null);
+  const plane = useMemo(() => new Plane(), []);
+  const point = useMemo(() => new Vector3(), []);
+
+  function pointerOnObjectZ(e: ThreeEvent<PointerEvent>, z: number) {
+    plane.set(new Vector3(0, 0, 1), -z);
+    return e.ray.intersectPlane(plane, point);
+  }
+
+  return {
+    onPointerDown(e: ThreeEvent<PointerEvent>) {
+      if (!enabled || e.button !== 0 || !ref.current) return;
+      e.stopPropagation();
+      editorActions.selectElement(element.id);
+
+      const hit = pointerOnObjectZ(e, ref.current.position.z);
+      if (!hit) return;
+
+      dragState.current = {
+        pointerId: e.pointerId,
+        offset: ref.current.position.clone().sub(hit),
+        moved: false,
+      };
+      setPointerCapture(e);
+    },
+    onPointerMove(e: ThreeEvent<PointerEvent>) {
+      const state = dragState.current;
+      if (!state || state.pointerId !== e.pointerId || !ref.current) return;
+      e.stopPropagation();
+
+      const hit = pointerOnObjectZ(e, ref.current.position.z);
+      if (!hit) return;
+
+      const next = hit.add(state.offset);
+      if (next.distanceToSquared(ref.current.position) > 0.000001) state.moved = true;
+      ref.current.position.set(next.x, next.y, ref.current.position.z);
+    },
+    onPointerUp(e: ThreeEvent<PointerEvent>) {
+      const state = dragState.current;
+      if (!state || state.pointerId !== e.pointerId || !ref.current) return;
+      e.stopPropagation();
+      dragState.current = null;
+      releasePointerCapture(e);
+
+      if (!state.moved) return;
+      const next = fromWorldPosition(element, ref.current);
+      ref.current.position.z = toWorldRect(element, 0).z;
+      if (next.x !== element.transform.position.x || next.y !== element.transform.position.y) {
+        editorActions.moveElement(element.id, { x: next.x, y: next.y });
+      }
+    },
+    onPointerCancel(e: ThreeEvent<PointerEvent>) {
+      const state = dragState.current;
+      if (!state || state.pointerId !== e.pointerId) return;
+      dragState.current = null;
+      releasePointerCapture(e);
+    },
+  };
+}
+
 export function SceneEditor({ slide, mode, selectedId }: Props) {
   const [tool, setTool] = useState<TransformTool>("move");
 
@@ -80,36 +175,28 @@ export function SceneEditor({ slide, mode, selectedId }: Props) {
   }, [mode]);
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-lg bg-slate-100">
+    <div className="relative h-full w-full overflow-hidden rounded-lg bg-white">
       <Canvas
-        shadows
         gl={{ antialias: true }}
         dpr={[1, 2]}
         onPointerMissed={() => editorActions.selectElement(null)}
       >
-        <color attach="background" args={[mode === "plane" ? "#f8fafc" : "#eef1f6"]} />
+        <color attach="background" args={["#ffffff"]} />
         <SceneCamera mode={mode} />
         <ambientLight intensity={0.6} />
         <directionalLight
           position={[5, 8, 8]}
           intensity={0.9}
-          castShadow
-          shadow-mapSize-width={2048}
-          shadow-mapSize-height={2048}
-          shadow-camera-left={-15}
-          shadow-camera-right={15}
-          shadow-camera-top={15}
-          shadow-camera-bottom={-15}
         />
         <EditorScene slide={slide} mode={mode} selectedId={selectedId} tool={tool} />
       </Canvas>
 
-      <div className="pointer-events-none absolute left-4 top-4 rounded-md bg-white/90 px-3 py-1 text-xs font-medium text-slate-700 shadow-sm">
+      <div className="pointer-events-none absolute left-4 top-4 rounded-md bg-white/90 px-3 py-1 text-xs font-medium text-slate-700">
         {mode === "plane" ? "平面編集 (R3F)" : "奥行き編集 (R3F)"}
       </div>
 
       {mode === "plane" && (
-        <div className="absolute right-4 top-4 flex overflow-hidden rounded-md border border-slate-200 bg-white/90 text-xs shadow-sm">
+        <div className="absolute right-4 top-4 flex overflow-hidden rounded-md border border-slate-200 bg-white/90 text-xs">
           {(["move", "scale", "rotate"] as const).map((next) => (
             <button
               key={next}
@@ -152,6 +239,7 @@ function EditorScene({
   tool: TransformTool;
 }) {
   const registry = useRef(new Map<string, Object3D>());
+  const scaleSession = useRef<ScaleSession | null>(null);
   const [target, setTarget] = useState<Object3D | null>(null);
   const [orbitEnabled, setOrbitEnabled] = useState(true);
 
@@ -181,7 +269,7 @@ function EditorScene({
 
   return (
     <>
-      <SlideStage background={slide.content.background} mode={mode} />
+      <SlideStage background={slide.content.background} />
       {mode === "depth" && (
         <>
           <Floor />
@@ -203,6 +291,7 @@ function EditorScene({
           key={el.id}
           element={el}
           orderIndex={idx}
+          dragEnabled={mode === "plane" && tool === "move"}
           selected={el.id === selectedId}
           register={(obj) => register(el.id, obj)}
         />
@@ -215,8 +304,69 @@ function EditorScene({
           showX={mode === "plane"}
           showY={mode === "plane"}
           showZ={mode === "depth"}
-          onMouseDown={() => setOrbitEnabled(false)}
-          onMouseUp={() => setOrbitEnabled(true)}
+          onMouseDown={() => {
+            setOrbitEnabled(false);
+            if (mode === "plane" && tool === "scale") {
+              scaleSession.current = {
+                elementId: selected.id,
+                transform: {
+                  position: { ...selected.transform.position },
+                  rotation: { ...selected.transform.rotation },
+                  scale: { ...selected.transform.scale },
+                },
+                fontSize: selected.type === "text" ? selected.fontSize : null,
+              };
+            }
+          }}
+          onMouseUp={() => {
+            setOrbitEnabled(true);
+            const session = scaleSession.current;
+            scaleSession.current = null;
+            if (!session || !target || !selected || selected.id !== session.elementId) return;
+
+            const width = Math.max(
+              MIN_ELEMENT_SIZE,
+              Math.round(session.transform.scale.x * Math.abs(target.scale.x)),
+            );
+            const height = Math.max(
+              MIN_ELEMENT_SIZE,
+              Math.round(session.transform.scale.y * Math.abs(target.scale.y)),
+            );
+            const position = fromWorldCenter(target.position, width, height);
+            const textFontSize =
+              session.fontSize !== null
+                ? Math.max(
+                    1,
+                    Math.round(
+                      session.fontSize *
+                        Math.max(
+                          width / Math.max(1, session.transform.scale.x),
+                          height / Math.max(1, session.transform.scale.y),
+                        ),
+                    ),
+                  )
+                : null;
+            target.scale.set(1, 1, 1);
+
+            if (
+              width === session.transform.scale.x &&
+              height === session.transform.scale.y &&
+              position.x === session.transform.position.x &&
+              position.y === session.transform.position.y &&
+              (textFontSize === null || textFontSize === session.fontSize)
+            ) {
+              return;
+            }
+
+            editorActions.updateElement(selected.id, {
+              ...(textFontSize === null ? {} : { fontSize: textFontSize }),
+              transform: {
+                ...session.transform,
+                position: { ...session.transform.position, ...position },
+                scale: { ...session.transform.scale, x: width, y: height },
+              },
+            } as Partial<SlideElement>);
+          }}
           onObjectChange={() => {
             if (mode === "depth") {
               const base = toWorldRect(selected, 0);
@@ -237,12 +387,7 @@ function EditorScene({
                 editorActions.moveElement(selected.id, { x: next.x, y: next.y });
               }
             } else if (tool === "scale") {
-              const width = Math.max(20, Math.round(selected.transform.scale.x * target.scale.x));
-              const height = Math.max(20, Math.round(selected.transform.scale.y * target.scale.y));
-              target.scale.set(1, 1, 1);
-              if (width !== selected.transform.scale.x || height !== selected.transform.scale.y) {
-                editorActions.resizeElement(selected.id, { x: width, y: height });
-              }
+              return;
             } else {
               const z = Math.round(MathUtils.radToDeg(target.rotation.z));
               const normalized = ((z % 360) + 360) % 360;
@@ -269,23 +414,18 @@ function EditorScene({
   );
 }
 
-function SlideStage({ background, mode }: { background: string; mode: EditorMode }) {
+function SlideStage({ background }: { background: string }) {
   return (
-    <mesh position={[0, 0, -0.01]} receiveShadow onClick={() => editorActions.selectElement(null)}>
+    <mesh position={[0, 0, -0.01]} onClick={() => editorActions.selectElement(null)}>
       <planeGeometry args={[SLIDE_W, SLIDE_H]} />
-      <meshStandardMaterial
-        color={new Color(background)}
-        transparent={mode === "depth"}
-        opacity={mode === "depth" ? 0.35 : 1}
-        side={DoubleSide}
-      />
+      <meshBasicMaterial color={background} side={DoubleSide} />
     </mesh>
   );
 }
 
 function Floor() {
   return (
-    <mesh position={[0, -SLIDE_H / 2 - 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+    <mesh position={[0, -SLIDE_H / 2 - 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       <planeGeometry args={[30, 30]} />
       <meshStandardMaterial color="#eef0f5" />
     </mesh>
@@ -295,11 +435,13 @@ function Floor() {
 function ElementRenderer({
   element,
   orderIndex,
+  dragEnabled,
   selected,
   register,
 }: {
   element: SlideElement;
   orderIndex: number;
+  dragEnabled: boolean;
   selected: boolean;
   register: (obj: Object3D | null) => void;
 }) {
@@ -309,32 +451,55 @@ function ElementRenderer({
     if (!element.src) return null;
     return (
       <Suspense fallback={null}>
-        <ModelElementMesh element={element} world={world} selected={selected} register={register} />
+        <ModelElementMesh
+          element={element}
+          world={world}
+          dragEnabled={dragEnabled}
+          selected={selected}
+          register={register}
+        />
       </Suspense>
     );
   }
 
   if (element.type === "image" && element.src) {
     return (
-      <ImageElementMesh element={element} world={world} selected={selected} register={register} />
+      <ImageElementMesh
+        element={element}
+        world={world}
+        dragEnabled={dragEnabled}
+        selected={selected}
+        register={register}
+      />
     );
   }
 
-  return <PlanarElementMesh element={element} world={world} selected={selected} register={register} />;
+  return (
+    <PlanarElementMesh
+      element={element}
+      world={world}
+      dragEnabled={dragEnabled}
+      selected={selected}
+      register={register}
+    />
+  );
 }
 
 function PlanarElementMesh({
   element,
   world,
+  dragEnabled,
   selected,
   register,
 }: {
   element: Exclude<SlideElement, ModelElement>;
   world: WorldRect;
+  dragEnabled: boolean;
   selected: boolean;
   register: (obj: Object3D | null) => void;
 }) {
   const meshRef = useRef<Mesh | null>(null);
+  const dragHandlers = usePlaneDrag(meshRef, element, dragEnabled);
   const texture = useMemo(() => {
     if (element.type === "text") return buildTextTexture(element);
     if (element.type === "shape") return buildShapeTexture(element);
@@ -353,7 +518,7 @@ function PlanarElementMesh({
       ref={meshRef}
       position={[world.x, world.y, world.z]}
       rotation={[0, 0, MathUtils.degToRad(element.transform.rotation.z)]}
-      castShadow
+      {...dragHandlers}
       onClick={(e: ThreeEvent<MouseEvent>) => {
         e.stopPropagation();
         editorActions.selectElement(element.id);
@@ -369,15 +534,18 @@ function PlanarElementMesh({
 function ImageElementMesh({
   element,
   world,
+  dragEnabled,
   selected,
   register,
 }: {
   element: Extract<SlideElement, { type: "image" }>;
   world: WorldRect;
+  dragEnabled: boolean;
   selected: boolean;
   register: (obj: Object3D | null) => void;
 }) {
   const meshRef = useRef<Mesh | null>(null);
+  const dragHandlers = usePlaneDrag(meshRef, element, dragEnabled);
   const texture = useTexture(element.src ?? "");
   texture.colorSpace = SRGBColorSpace;
 
@@ -391,7 +559,7 @@ function ImageElementMesh({
       ref={meshRef}
       position={[world.x, world.y, world.z]}
       rotation={[0, 0, MathUtils.degToRad(element.transform.rotation.z)]}
-      castShadow
+      {...dragHandlers}
       onClick={(e: ThreeEvent<MouseEvent>) => {
         e.stopPropagation();
         editorActions.selectElement(element.id);
@@ -490,15 +658,18 @@ function asTexture(canvas: HTMLCanvasElement) {
 function ModelElementMesh({
   element,
   world,
+  dragEnabled,
   selected,
   register,
 }: {
   element: ModelElement;
   world: WorldRect;
+  dragEnabled: boolean;
   selected: boolean;
   register: (obj: Object3D | null) => void;
 }) {
   const groupRef = useRef<Object3D | null>(null);
+  const dragHandlers = usePlaneDrag(groupRef, element, dragEnabled);
   const fbx = useFBX(element.src ?? "");
   const { center, scale } = useMemo(() => {
     const box = new Box3().setFromObject(fbx);
@@ -522,6 +693,7 @@ function ModelElementMesh({
     <group
       ref={groupRef}
       position={[world.x, world.y, world.z]}
+      {...dragHandlers}
       onClick={(e) => {
         e.stopPropagation();
         editorActions.selectElement(element.id);

@@ -1,13 +1,13 @@
-import { DepthEditor } from "./DepthEditor";
 import { EditorTopBar } from "./EditorTopBar";
-import { PlaneEditor } from "./PlaneEditor";
 import { PropertyPanel } from "./PropertyPanel";
+import { SceneEditor } from "./SceneEditor";
 import { SlideListPanel } from "./SlideListPanel";
 import { useCurrentSlide, useEditorStore } from "../store";
 
 export function EditorShell() {
   const slide = useCurrentSlide();
   const mode = useEditorStore((s) => s.mode);
+  const selectedId = useEditorStore((s) => s.selectedElementId);
 
   return (
     <div className="flex h-screen w-screen flex-col bg-slate-100 text-slate-900">
@@ -20,11 +20,12 @@ export function EditorShell() {
           {slide && (
             <div className="flex h-full w-full items-center justify-center p-6">
               <div className="relative h-full w-full max-w-[1600px]">
-                {mode === "plane" ? (
-                  <PlaneEditor key={`${slide.id}-plane`} slide={slide} />
-                ) : (
-                  <DepthEditor key={`${slide.id}-depth`} slide={slide} />
-                )}
+                <SceneEditor
+                  key={`${slide.id}-${mode}`}
+                  slide={slide}
+                  mode={mode}
+                  selectedId={selectedId}
+                />
               </div>
             </div>
           )}

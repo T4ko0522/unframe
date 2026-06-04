@@ -266,7 +266,7 @@ function EditorScene({
 
   return (
     <>
-      <SlideStage background={slide.content.background} />
+      <SlideStage background={slide.content.background} mode={mode} />
       {mode === "depth" && (
         <>
           <Floor />
@@ -412,11 +412,11 @@ function EditorScene({
   );
 }
 
-function SlideStage({ background }: { background: string }) {
+function SlideStage({ background, mode }: { background: string; mode: EditorMode }) {
   return (
     <mesh position={[0, 0, -0.01]} onClick={() => editorActions.selectElement(null)}>
       <planeGeometry args={[SLIDE_W, SLIDE_H]} />
-      <meshBasicMaterial color={background} side={DoubleSide} />
+      <meshBasicMaterial color={background} side={DoubleSide} depthWrite={mode !== "depth"} />
     </mesh>
   );
 }

@@ -1,8 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
-using System.Text;
-using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -16,11 +14,6 @@ public class ModelElementFactory : MonoBehaviour
     [SerializeField] private int modelRequestTimeoutSeconds = 30;
     [SerializeField] private string editorFbxCacheDirectory = "Assets/Generated/RemoteModels";
     [SerializeField] private Color fallbackModelMaterialColor = Color.white;
-
-    private static readonly Regex ReferencedTextureRegex = new Regex(
-        @"[A-Za-z0-9_\-./\\% ]+\.(?:png|jpg|jpeg|tga)",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled
-    );
 
     public GameObject Create(ManifestElement element, Transform parent)
     {
@@ -158,7 +151,7 @@ public class ModelElementFactory : MonoBehaviour
             yield break;
         }
 
-        yield return DownloadReferencedTextures(asset.url, assetPath, fullPath);
+        yield return DownloadExternalAssetResources(asset, assetPath, fullPath);
         ImportFbxAsset(assetPath);
 
         GameObject importedModel = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
@@ -259,10 +252,9 @@ public class ModelElementFactory : MonoBehaviour
     }
 
 #if UNITY_EDITOR
-    private IEnumerator DownloadReferencedTextures(string modelUrl, string modelAssetPath, string modelFullPath)
+    private IEnumerator DownloadExternalAssetResources(ManifestAsset asset, string modelAssetPath, string modelFullPath)
     {
-        HashSet<string> textureReferences = FindReferencedTexturePaths(modelFullPath);
-        if (textureReferences.Count == 0)
+        if (asset?.resources == null || asset.resources.Count == 0)
         {
             yield break;
         }
@@ -274,43 +266,55 @@ public class ModelElementFactory : MonoBehaviour
             yield break;
         }
 
-        foreach (string textureReference in textureReferences)
+        foreach (ManifestAssetResource resource in asset.resources)
         {
-            string fileName = Path.GetFileName(textureReference.Replace("\\", "/"));
-            if (string.IsNullOrEmpty(fileName))
+            if (resource == null || string.IsNullOrEmpty(resource.url))
             {
                 continue;
             }
 
-            string textureAssetPath = $"{assetDirectory}/{fileName}";
-            string textureFullPath = Path.Combine(fullDirectory, fileName);
-            if (File.Exists(textureFullPath))
+            string relativePath = ResolveResourceRelativePath(resource);
+            if (string.IsNullOrEmpty(relativePath))
             {
-                AssetDatabase.ImportAsset(textureAssetPath, ImportAssetOptions.ForceUpdate);
                 continue;
             }
 
-            string textureUrl = ResolveRelativeAssetUrl(modelUrl, textureReference);
-            using UnityWebRequest request = UnityWebRequest.Get(textureUrl);
-            request.downloadHandler = new DownloadHandlerFile(textureFullPath);
+            string resourceAssetPath = $"{assetDirectory}/{relativePath}";
+            string resourceFullPath = Path.GetFullPath(Path.Combine(fullDirectory, relativePath));
+            string normalizedFullDirectory = Path.GetFullPath(fullDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+            if (!resourceFullPath.StartsWith(normalizedFullDirectory, System.StringComparison.Ordinal))
+            {
+                Debug.LogWarning($"ModelElementFactory: skipped unsafe model resource path: {relativePath}");
+                continue;
+            }
+
+            string resourceDirectory = Path.GetDirectoryName(resourceFullPath);
+            if (!string.IsNullOrEmpty(resourceDirectory))
+            {
+                Directory.CreateDirectory(resourceDirectory);
+            }
+
+            using UnityWebRequest request = UnityWebRequest.Get(resource.url);
+            request.downloadHandler = new DownloadHandlerFile(resourceFullPath);
             request.timeout = modelRequestTimeoutSeconds;
 
             yield return request.SendWebRequest();
 
             if (request.result != UnityWebRequest.Result.Success)
             {
-                if (File.Exists(textureFullPath))
+                if (File.Exists(resourceFullPath))
                 {
-                    File.Delete(textureFullPath);
+                    File.Delete(resourceFullPath);
                 }
 
                 Debug.LogWarning(
-                    $"ModelElementFactory: failed to download referenced texture: {textureUrl} / {request.responseCode} / {request.error}"
+                    $"ModelElementFactory: failed to download model resource: {resource.url} / {request.responseCode} / {request.error}"
                 );
                 continue;
             }
 
-            AssetDatabase.ImportAsset(textureAssetPath, ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset(resourceAssetPath, ImportAssetOptions.ForceUpdate);
         }
     }
 
@@ -326,44 +330,25 @@ public class ModelElementFactory : MonoBehaviour
 
         importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
         importer.materialSearch = ModelImporterMaterialSearch.Everywhere;
-        importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
+        importer.materialLocation = ModelImporterMaterialLocation.External;
         importer.SaveAndReimport();
     }
 
-    private static HashSet<string> FindReferencedTexturePaths(string modelFullPath)
+    private static string ResolveResourceRelativePath(ManifestAssetResource resource)
     {
-        HashSet<string> texturePaths = new HashSet<string>();
-        if (!File.Exists(modelFullPath))
+        string value = !string.IsNullOrEmpty(resource.path) ? resource.path : resource.filename;
+        if (string.IsNullOrEmpty(value))
         {
-            return texturePaths;
+            return null;
         }
 
-        string text = Encoding.UTF8.GetString(File.ReadAllBytes(modelFullPath));
-        MatchCollection matches = ReferencedTextureRegex.Matches(text);
-        foreach (Match match in matches)
+        string normalizedPath = value.Replace("\\", "/").TrimStart('/');
+        while (normalizedPath.Contains("../"))
         {
-            string value = match.Value.Trim();
-            string fileName = Path.GetFileName(value.Replace("\\", "/"));
-            if (string.IsNullOrEmpty(fileName))
-            {
-                continue;
-            }
-
-            texturePaths.Add(value);
+            normalizedPath = normalizedPath.Replace("../", "");
         }
 
-        return texturePaths;
-    }
-
-    private static string ResolveRelativeAssetUrl(string modelUrl, string relativePath)
-    {
-        if (!System.Uri.TryCreate(modelUrl, System.UriKind.Absolute, out System.Uri baseUri))
-        {
-            return relativePath;
-        }
-
-        string normalizedPath = relativePath.Replace("\\", "/");
-        return new System.Uri(baseUri, normalizedPath).AbsoluteUri;
+        return normalizedPath;
     }
 #endif
 

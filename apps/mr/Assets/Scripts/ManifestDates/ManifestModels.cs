@@ -68,6 +68,17 @@ public class ManifestAsset
     public string filename;
     public string mimeType;
     public long sizeBytes;
+    public List<ManifestAssetResource> resources;
+}
+
+[Serializable]
+public class ManifestAssetResource
+{
+    public string path;
+    public string url;
+    public string filename;
+    public string mimeType;
+    public long sizeBytes;
 }
 
 [Serializable]

@@ -41,6 +41,27 @@ describe("ManifestElementSchema", () => {
     expect(result.success).toBe(true);
   });
 
+  it("accepts a model asset with explicit external resources", () => {
+    const result = ManifestElementSchema.safeParse({
+      type: "model",
+      id: EID,
+      transform: identityTransform,
+      asset: {
+        ...sampleAsset,
+        resources: [
+          {
+            path: "textures/baseColor.png",
+            url: "https://example.supabase.co/storage/v1/object/public/assets/baseColor.png",
+            filename: "baseColor.png",
+            mimeType: "image/png",
+            sizeBytes: 2048,
+          },
+        ],
+      },
+    });
+    expect(result.success).toBe(true);
+  });
+
   it("rejects a model element that still carries assetId instead of asset", () => {
     const result = ManifestElementSchema.safeParse({
       type: "model",

@@ -66,3 +66,4 @@ apps/backend/storage/
 
 # accidental (PowerShell の `2>$null` 取り違えで生まれる)
 nul
+apps/mr/Assets/font/SawarabiGothic-Regular SDF.asset

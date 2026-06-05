@@ -15,6 +15,11 @@ public class ImageElementFactory : MonoBehaviour
             return null;
         }
 
+        if (element.type == "shape")
+        {
+            return CreateShape(element, parent);
+        }
+
         GameObject imageObject = GameObject.CreatePrimitive(PrimitiveType.Quad);
         imageObject.name = $"Image_{element.id}";
         imageObject.transform.SetParent(parent, false);
@@ -22,7 +27,7 @@ public class ImageElementFactory : MonoBehaviour
         imageObject.transform.localScale = new Vector3(defaultWidth, defaultHeight, 1f);
         SetSolidColor(imageObject, Color.white);
 
-        TransformApplier.Apply(imageObject, element.transform);
+        TransformApplier.ApplyFlatPlane(imageObject, element.transform);
 
         if (element.asset != null && !string.IsNullOrEmpty(element.asset.url))
         {
@@ -34,6 +39,23 @@ public class ImageElementFactory : MonoBehaviour
         }
 
         return imageObject;
+    }
+
+    private GameObject CreateShape(ManifestElement element, Transform parent)
+    {
+        if (!string.IsNullOrEmpty(element.shape) && element.shape != "rectangle")
+        {
+            Debug.LogWarning($"ImageElementFactory: unsupported shape '{element.shape}'. Using rectangle: {element.id}");
+        }
+
+        GameObject shapeObject = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        shapeObject.name = $"Shape_{element.id}";
+        shapeObject.transform.SetParent(parent, false);
+
+        SetSolidColor(shapeObject, ParseColor(element.fillColor, Color.white));
+        TransformApplier.ApplyFlatPlane(shapeObject, element.transform);
+
+        return shapeObject;
     }
 
     private IEnumerator LoadTexture(string url, GameObject target)
@@ -84,5 +106,22 @@ public class ImageElementFactory : MonoBehaviour
         }
 
         renderer.material = material;
+    }
+
+    private static Color ParseColor(string value, Color fallback)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return fallback;
+        }
+
+        if (value == "transparent")
+        {
+            return Color.clear;
+        }
+
+        return ColorUtility.TryParseHtmlString(value, out Color color)
+            ? color
+            : fallback;
     }
 }

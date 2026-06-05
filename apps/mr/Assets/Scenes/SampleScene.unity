@@ -2105,6 +2105,7 @@ GameObject:
   - component: {fileID: 768940408}
   - component: {fileID: 768940404}
   - component: {fileID: 768940405}
+  - component: {fileID: 768940409}
   m_Layer: 0
   m_Name: testObject
   m_TagString: Untagged
@@ -2213,6 +2214,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelElementFactory
   localTestModelPrefab: {fileID: 2908490333506851192, guid: c25abe97f6a3845ce85eee2f4aaf9489, type: 3}
+--- !u!114 &768940409
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 768940399}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a09bc177c735b4a78998848bffbee95e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SlideInputTester
+  slideController: {fileID: 768940405}
+  triggerPressThreshold: 0.1
 --- !u!1 &773190229
 GameObject:
   m_ObjectHideFlags: 0
@@ -2920,7 +2935,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1444001002
 RectTransform:
   m_ObjectHideFlags: 0

@@ -56,6 +56,25 @@ public class PresentationBuilderEditModeTests
         + "\"updatedAt\":\"2026-05-29T00:00:00.000Z\""
         + "}";
 
+    private const string JsonWithRemoteFbxModel =
+        "{"
+        + "\"presentationId\":\"presentation-3\","
+        + "\"title\":\"Remote FBX\","
+        + "\"slides\":[{"
+        + "\"id\":\"slide-1\","
+        + "\"orderIndex\":0,"
+        + "\"elements\":["
+        + "{"
+        + "\"type\":\"model\","
+        + "\"id\":\"model-remote-1\","
+        + "\"transform\":{\"position\":{\"x\":1,\"y\":1,\"z\":2},\"rotation\":{\"x\":0,\"y\":45,\"z\":0},\"scale\":{\"x\":0.5,\"y\":0.5,\"z\":0.5}},"
+        + "\"asset\":{\"assetId\":\"asset-model-remote-1\",\"url\":\"https://cdn.example.com/assets/model.fbx?token=abc\",\"filename\":\"model.fbx\",\"mimeType\":\"application/octet-stream\",\"sizeBytes\":256}"
+        + "}"
+        + "]"
+        + "}],"
+        + "\"updatedAt\":\"2026-05-29T00:00:00.000Z\""
+        + "}";
+
     private GameObject builderObject;
     private GameObject builtRoot;
     private GameObject localTestModelPrefab;
@@ -149,6 +168,49 @@ public class PresentationBuilderEditModeTests
         Assert.That(modelObject.name, Is.EqualTo("Model_model-1"));
         Assert.That(modelObject.GetComponent<Renderer>(), Is.Not.Null);
         Assert.That(modelObject, Is.Not.SameAs(localTestModelPrefab));
+    }
+
+    [Test]
+    public void BuildFromJson_AttachesRemoteFbxModelAssetState()
+    {
+        builderObject = new GameObject("PresentationBuilderTest");
+        PresentationBuilder builder = builderObject.AddComponent<PresentationBuilder>();
+        builderObject.AddComponent<TextElementFactory>();
+        builderObject.AddComponent<ImageElementFactory>();
+        builderObject.AddComponent<ModelElementFactory>();
+
+        BuiltPresentation built = builder.BuildFromJson(JsonWithRemoteFbxModel);
+
+        Assert.That(built, Is.Not.Null);
+        builtRoot = built.presentationRoot;
+
+        GameObject modelObject = built.slides[0].objectsByElementId["model-remote-1"];
+        RemoteModelAsset remoteAsset = modelObject.GetComponent<RemoteModelAsset>();
+
+        Assert.That(remoteAsset, Is.Not.Null);
+        Assert.That(remoteAsset.Url, Is.EqualTo("https://cdn.example.com/assets/model.fbx?token=abc"));
+        Assert.That(remoteAsset.Filename, Is.EqualTo("model.fbx"));
+        Assert.That(remoteAsset.MimeType, Is.EqualTo("application/octet-stream"));
+        Assert.That(remoteAsset.Status, Is.EqualTo(RemoteModelLoadStatus.Pending));
+    }
+
+    [Test]
+    public void ModelElementFactory_RecognizesFbxUrlsAndBuildsEditorCachePath()
+    {
+        ManifestAsset asset = new ManifestAsset
+        {
+            assetId = "asset/model:remote",
+            url = "https://cdn.example.com/assets/model.fbx?token=abc",
+            filename = "model.fbx",
+            mimeType = "application/octet-stream",
+            sizeBytes = 256
+        };
+
+        Assert.That(ModelElementFactory.IsSupportedFbxAsset(asset), Is.True);
+        Assert.That(
+            ModelElementFactory.ResolveEditorFbxCacheAssetPath(asset, "Assets/Generated/RemoteModels"),
+            Is.EqualTo("Assets/Generated/RemoteModels/asset_model_remote.fbx")
+        );
     }
 
     [Test]

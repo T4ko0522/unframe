@@ -1,39 +1,107 @@
 {
-  "presentationId": "00000000-0000-4000-8000-000000000001",
-  "title": "Local Test Presentation",
+  "presentationId": "00000000-0000-4000-8000-000000000002",
+  "title": "ブースト合宿",
   "slides": [
     {
-      "id": "22222222-1111-4111-8111-111111111111",
+      "id": "11111111-1111-4111-8111-111111111111",
       "orderIndex": 0,
       "elements": [
         {
-          "type": "image",
-          "id": "22222222-3333-4333-8333-333333333333",
+          "type": "background",
+          "id": "11111111-2222-4222-8222-222222222222",
           "transform": {
             "position": { "x": 0, "y": 1, "z": 1.2 },
             "rotation": { "x": 0, "y": 0, "z": 0 },
-            "scale": { "x": 1.7, "y": 1, "z": 1 }
+            "scale": { "x": 1.8, "y": 1.1, "z": 1 }
           },
           "asset": {
-            "assetId": "cccccccc-1111-4222-8333-444455556666",
+            "assetId": "cccccccc-0000-4222-8333-444455556666",
             "url": "",
-            "filename": "slide-2-panel.png",
+            "filename": "initial-panel.png",
             "mimeType": "image/png",
             "sizeBytes": 2048
           }
         },
         {
           "type": "model",
-          "id": "22222222-4444-4444-8444-444444444444",
+          "id": "11111111-3333-4333-8333-333333333333",
           "transform": {
-            "position": { "x": 0.35, "y": 0.95, "z": 1.02 },
-            "rotation": { "x": 0, "y": 35, "z": 0 },
-            "scale": { "x": 0.22, "y": 0.22, "z": 0.22 }
+            "position": { "x": 0.42, "y": 0.98, "z": 0.93 },
+            "rotation": { "x": 20, "y": 35, "z": 0 },
+            "scale": { "x": 0.32, "y": 0.32, "z": 0.32 }
           },
           "asset": {
             "assetId": "bbbbbbbb-1111-4222-8333-444455556666",
             "url": "",
-            "filename": "sample.fbx",
+            "filename": "Cube.prefab",
+            "mimeType": "application/octet-stream",
+            "sizeBytes": 4096
+          }
+        },
+        {
+          "type": "text",
+          "id": "11111111-5555-4555-8555-555555555555",
+          "transform": {
+            "position": { "x": -0.48, "y": 1.32, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.92, "y": 0.92, "z": 1 }
+          },
+          "text": "ブースト合宿"
+        },
+        {
+          "type": "text",
+          "id": "11111111-6666-4666-8666-666666666666",
+          "transform": {
+            "position": { "x": -0.54, "y": 1.03, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.46, "y": 0.46, "z": 1 }
+          },
+          "text": "立方体を見て"
+        },
+        {
+          "type": "text",
+          "id": "11111111-7777-4777-8777-777777777777",
+          "transform": {
+            "position": { "x": -0.44, "y": 0.78, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.38, "y": 0.38, "z": 1 }
+          },
+          "text": "3Dの形を理解しよう"
+        }
+      ]
+    },
+    {
+      "id": "22222222-1111-4111-8111-111111111111",
+      "orderIndex": 1,
+      "elements": [
+        {
+          "type": "background",
+          "id": "22222222-2222-4222-8222-222222222222",
+          "transform": {
+            "position": { "x": 0, "y": 1, "z": 1.2 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 1.8, "y": 1.1, "z": 1 }
+          },
+          "asset": {
+            "assetId": "cccccccc-0000-4222-8333-444455556666",
+            "url": "",
+            "filename": "initial-panel.png",
+            "mimeType": "image/png",
+            "sizeBytes": 2048
+          }
+        },
+        {
+          "type": "model",
+          "id": "22222222-3333-4333-8333-333333333333",
+          "transform": {
+            "position": { "x": 0.42, "y": 0.98, "z": 0.93 },
+            "rotation": { "x": 20, "y": 35, "z": 0 },
+            "scale": { "x": 0.32, "y": 0.32, "z": 0.32 }
+          },
+          "asset": {
+            "assetId": "bbbbbbbb-1111-4222-8333-444455556666",
+            "url": "",
+            "filename": "Cube.prefab",
             "mimeType": "application/octet-stream",
             "sizeBytes": 4096
           }
@@ -42,50 +110,424 @@
           "type": "text",
           "id": "22222222-5555-4555-8555-555555555555",
           "transform": {
-            "position": { "x": -0.45, "y": 1.18, "z": 1.1 },
+            "position": { "x": -0.55, "y": 1.32, "z": 1.1 },
             "rotation": { "x": 0, "y": 0, "z": 0 },
-            "scale": { "x": 0.65, "y": 0.65, "z": 1 }
+            "scale": { "x": 0.72, "y": 0.72, "z": 1 }
           },
-          "text": "Local Test Model"
+          "text": "立方体とは"
         },
         {
           "type": "text",
           "id": "22222222-6666-4666-8666-666666666666",
           "transform": {
-            "position": { "x": -0.38, "y": 0.95, "z": 1.1 },
+            "position": { "x": -0.42, "y": 1.05, "z": 1.1 },
             "rotation": { "x": 0, "y": 0, "z": 0 },
-            "scale": { "x": 0.45, "y": 0.45, "z": 1 }
+            "scale": { "x": 0.42, "y": 0.42, "z": 1 }
           },
-          "text": "The model is placed slightly in front of the panel."
+          "text": "すべての面が正方形"
+        },
+        {
+          "type": "text",
+          "id": "22222222-7777-4777-8777-777777777777",
+          "transform": {
+            "position": { "x": -0.43, "y": 0.81, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.34, "y": 0.34, "z": 1 }
+          },
+          "text": "縦・横・奥行きが同じ"
         }
       ]
     },
     {
       "id": "33333333-1111-4111-8111-111111111111",
-      "orderIndex": 1,
+      "orderIndex": 2,
       "elements": [
+        {
+          "type": "background",
+          "id": "33333333-2222-4222-8222-222222222222",
+          "transform": {
+            "position": { "x": 0, "y": 1, "z": 1.2 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 1.8, "y": 1.1, "z": 1 }
+          },
+          "asset": {
+            "assetId": "cccccccc-0000-4222-8333-444455556666",
+            "url": "",
+            "filename": "initial-panel.png",
+            "mimeType": "image/png",
+            "sizeBytes": 2048
+          }
+        },
+        {
+          "type": "model",
+          "id": "33333333-3333-4333-8333-333333333333",
+          "transform": {
+            "position": { "x": 0.42, "y": 0.98, "z": 0.93 },
+            "rotation": { "x": 20, "y": 35, "z": 0 },
+            "scale": { "x": 0.32, "y": 0.32, "z": 0.32 }
+          },
+          "asset": {
+            "assetId": "bbbbbbbb-1111-4222-8333-444455556666",
+            "url": "",
+            "filename": "Cube.prefab",
+            "mimeType": "application/octet-stream",
+            "sizeBytes": 4096
+          }
+        },
         {
           "type": "text",
           "id": "33333333-5555-4555-8555-555555555555",
           "transform": {
-            "position": { "x": 0, "y": 1.12, "z": 1.1 },
+            "position": { "x": -0.56, "y": 1.32, "z": 1.1 },
             "rotation": { "x": 0, "y": 0, "z": 0 },
-            "scale": { "x": 0.7, "y": 0.7, "z": 1 }
+            "scale": { "x": 0.72, "y": 0.72, "z": 1 }
           },
-          "text": "Slide 2"
+          "text": "3つの方向"
         },
         {
           "type": "text",
           "id": "33333333-6666-4666-8666-666666666666",
           "transform": {
-            "position": { "x": 0, "y": 0.92, "z": 1.1 },
+            "position": { "x": -0.62, "y": 1.06, "z": 1.1 },
             "rotation": { "x": 0, "y": 0, "z": 0 },
-            "scale": { "x": 0.45, "y": 0.45, "z": 1 }
+            "scale": { "x": 0.42, "y": 0.42, "z": 1 }
           },
-          "text": "Controller input can advance from the first slide."
+          "text": "たて"
+        },
+        {
+          "type": "text",
+          "id": "33333333-7777-4777-8777-777777777777",
+          "transform": {
+            "position": { "x": -0.62, "y": 0.86, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.42, "y": 0.42, "z": 1 }
+          },
+          "text": "よこ"
+        },
+        {
+          "type": "text",
+          "id": "33333333-8888-4888-8888-888888888888",
+          "transform": {
+            "position": { "x": -0.59, "y": 0.66, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.42, "y": 0.42, "z": 1 }
+          },
+          "text": "奥行き"
+        }
+      ]
+    },
+    {
+      "id": "44444444-1111-4111-8111-111111111111",
+      "orderIndex": 3,
+      "elements": [
+        {
+          "type": "background",
+          "id": "44444444-2222-4222-8222-222222222222",
+          "transform": {
+            "position": { "x": 0, "y": 1, "z": 1.2 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 1.8, "y": 1.1, "z": 1 }
+          },
+          "asset": {
+            "assetId": "cccccccc-0000-4222-8333-444455556666",
+            "url": "",
+            "filename": "initial-panel.png",
+            "mimeType": "image/png",
+            "sizeBytes": 2048
+          }
+        },
+        {
+          "type": "model",
+          "id": "44444444-3333-4333-8333-333333333333",
+          "transform": {
+            "position": { "x": 0.42, "y": 0.98, "z": 0.93 },
+            "rotation": { "x": 20, "y": 35, "z": 0 },
+            "scale": { "x": 0.32, "y": 0.32, "z": 0.32 }
+          },
+          "asset": {
+            "assetId": "bbbbbbbb-1111-4222-8333-444455556666",
+            "url": "",
+            "filename": "Cube.prefab",
+            "mimeType": "application/octet-stream",
+            "sizeBytes": 4096
+          }
+        },
+        {
+          "type": "text",
+          "id": "44444444-5555-4555-8555-555555555555",
+          "transform": {
+            "position": { "x": -0.52, "y": 1.32, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.72, "y": 0.72, "z": 1 }
+          },
+          "text": "面・辺・頂点"
+        },
+        {
+          "type": "text",
+          "id": "44444444-6666-4666-8666-666666666666",
+          "transform": {
+            "position": { "x": -0.57, "y": 1.05, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.38, "y": 0.38, "z": 1 }
+          },
+          "text": "面は6つ"
+        },
+        {
+          "type": "text",
+          "id": "44444444-7777-4777-8777-777777777777",
+          "transform": {
+            "position": { "x": -0.55, "y": 0.84, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.38, "y": 0.38, "z": 1 }
+          },
+          "text": "辺は12本"
+        },
+        {
+          "type": "text",
+          "id": "44444444-8888-4888-8888-888888888888",
+          "transform": {
+            "position": { "x": -0.54, "y": 0.63, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.38, "y": 0.38, "z": 1 }
+          },
+          "text": "頂点は8つ"
+        }
+      ]
+    },
+    {
+      "id": "55555555-1111-4111-8111-111111111111",
+      "orderIndex": 4,
+      "elements": [
+        {
+          "type": "background",
+          "id": "55555555-2222-4222-8222-222222222222",
+          "transform": {
+            "position": { "x": 0, "y": 1, "z": 1.2 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 1.8, "y": 1.1, "z": 1 }
+          },
+          "asset": {
+            "assetId": "cccccccc-0000-4222-8333-444455556666",
+            "url": "",
+            "filename": "initial-panel.png",
+            "mimeType": "image/png",
+            "sizeBytes": 2048
+          }
+        },
+        {
+          "type": "model",
+          "id": "55555555-3333-4333-8333-333333333333",
+          "transform": {
+            "position": { "x": 0.42, "y": 0.98, "z": 0.93 },
+            "rotation": { "x": 20, "y": 35, "z": 0 },
+            "scale": { "x": 0.32, "y": 0.32, "z": 0.32 }
+          },
+          "asset": {
+            "assetId": "bbbbbbbb-1111-4222-8333-444455556666",
+            "url": "",
+            "filename": "Cube.prefab",
+            "mimeType": "application/octet-stream",
+            "sizeBytes": 4096
+          }
+        },
+        {
+          "type": "text",
+          "id": "55555555-5555-4555-8555-555555555555",
+          "transform": {
+            "position": { "x": -0.45, "y": 1.32, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.72, "y": 0.72, "z": 1 }
+          },
+          "text": "一辺をaとする"
+        },
+        {
+          "type": "text",
+          "id": "55555555-6666-4666-8666-666666666666",
+          "transform": {
+            "position": { "x": -0.61, "y": 1.05, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.42, "y": 0.42, "z": 1 }
+          },
+          "text": "体積"
+        },
+        {
+          "type": "text",
+          "id": "55555555-7777-4777-8777-777777777777",
+          "transform": {
+            "position": { "x": -0.49, "y": 0.83, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.5, "y": 0.5, "z": 1 }
+          },
+          "text": "a x a x a"
+        },
+        {
+          "type": "text",
+          "id": "55555555-8888-4888-8888-888888888888",
+          "transform": {
+            "position": { "x": -0.47, "y": 0.61, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.38, "y": 0.38, "z": 1 }
+          },
+          "text": "つまり a の3乗"
+        }
+      ]
+    },
+    {
+      "id": "66666666-1111-4111-8111-111111111111",
+      "orderIndex": 5,
+      "elements": [
+        {
+          "type": "background",
+          "id": "66666666-2222-4222-8222-222222222222",
+          "transform": {
+            "position": { "x": 0, "y": 1, "z": 1.2 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 1.8, "y": 1.1, "z": 1 }
+          },
+          "asset": {
+            "assetId": "cccccccc-0000-4222-8333-444455556666",
+            "url": "",
+            "filename": "initial-panel.png",
+            "mimeType": "image/png",
+            "sizeBytes": 2048
+          }
+        },
+        {
+          "type": "model",
+          "id": "66666666-3333-4333-8333-333333333333",
+          "transform": {
+            "position": { "x": 0.42, "y": 0.98, "z": 0.93 },
+            "rotation": { "x": 20, "y": 35, "z": 0 },
+            "scale": { "x": 0.32, "y": 0.32, "z": 0.32 }
+          },
+          "asset": {
+            "assetId": "bbbbbbbb-1111-4222-8333-444455556666",
+            "url": "",
+            "filename": "Cube.prefab",
+            "mimeType": "application/octet-stream",
+            "sizeBytes": 4096
+          }
+        },
+        {
+          "type": "text",
+          "id": "66666666-5555-4555-8555-555555555555",
+          "transform": {
+            "position": { "x": -0.58, "y": 1.32, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.72, "y": 0.72, "z": 1 }
+          },
+          "text": "表面積"
+        },
+        {
+          "type": "text",
+          "id": "66666666-6666-4666-8666-666666666666",
+          "transform": {
+            "position": { "x": -0.43, "y": 1.05, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.4, "y": 0.4, "z": 1 }
+          },
+          "text": "正方形の面が6つ"
+        },
+        {
+          "type": "text",
+          "id": "66666666-7777-4777-8777-777777777777",
+          "transform": {
+            "position": { "x": -0.5, "y": 0.82, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.46, "y": 0.46, "z": 1 }
+          },
+          "text": "6 x a x a"
+        },
+        {
+          "type": "text",
+          "id": "66666666-8888-4888-8888-888888888888",
+          "transform": {
+            "position": { "x": -0.47, "y": 0.6, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.36, "y": 0.36, "z": 1 }
+          },
+          "text": "6枚ぶんの広さ"
+        }
+      ]
+    },
+    {
+      "id": "77777777-1111-4111-8111-111111111111",
+      "orderIndex": 6,
+      "elements": [
+        {
+          "type": "background",
+          "id": "77777777-2222-4222-8222-222222222222",
+          "transform": {
+            "position": { "x": 0, "y": 1, "z": 1.2 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 1.8, "y": 1.1, "z": 1 }
+          },
+          "asset": {
+            "assetId": "cccccccc-0000-4222-8333-444455556666",
+            "url": "",
+            "filename": "initial-panel.png",
+            "mimeType": "image/png",
+            "sizeBytes": 2048
+          }
+        },
+        {
+          "type": "model",
+          "id": "77777777-3333-4333-8333-333333333333",
+          "transform": {
+            "position": { "x": 0.42, "y": 0.98, "z": 0.93 },
+            "rotation": { "x": 20, "y": 35, "z": 0 },
+            "scale": { "x": 0.32, "y": 0.32, "z": 0.32 }
+          },
+          "asset": {
+            "assetId": "bbbbbbbb-1111-4222-8333-444455556666",
+            "url": "",
+            "filename": "Cube.prefab",
+            "mimeType": "application/octet-stream",
+            "sizeBytes": 4096
+          }
+        },
+        {
+          "type": "text",
+          "id": "77777777-5555-4555-8555-555555555555",
+          "transform": {
+            "position": { "x": -0.6, "y": 1.32, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.72, "y": 0.72, "z": 1 }
+          },
+          "text": "まとめ"
+        },
+        {
+          "type": "text",
+          "id": "77777777-6666-4666-8666-666666666666",
+          "transform": {
+            "position": { "x": -0.36, "y": 1.06, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.36, "y": 0.36, "z": 1 }
+          },
+          "text": "立方体は同じ正方形6つ"
+        },
+        {
+          "type": "text",
+          "id": "77777777-7777-4777-8777-777777777777",
+          "transform": {
+            "position": { "x": -0.44, "y": 0.84, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.36, "y": 0.36, "z": 1 }
+          },
+          "text": "面6・辺12・頂点8"
+        },
+        {
+          "type": "text",
+          "id": "77777777-8888-4888-8888-888888888888",
+          "transform": {
+            "position": { "x": -0.39, "y": 0.62, "z": 1.1 },
+            "rotation": { "x": 0, "y": 0, "z": 0 },
+            "scale": { "x": 0.36, "y": 0.36, "z": 1 }
+          },
+          "text": "3Dで見ると形がわかる"
         }
       ]
     }
   ],
-  "updatedAt": "2026-05-29T00:00:00.000Z"
+  "updatedAt": "2026-06-04T00:00:00.000Z"
 }

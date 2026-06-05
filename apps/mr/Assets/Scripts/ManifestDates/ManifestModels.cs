@@ -4,9 +4,12 @@ using System.Collections.Generic;
 [Serializable]
 public class ManifestResponse
 {
+    public string id;
     public string presentationId;
     public string title;
+    public string thumbnailUrl;
     public List<ManifestSlide> slides;
+    public string createdAt;
     public string updatedAt;
 }
 
@@ -15,6 +18,15 @@ public class ManifestSlide
 {
     public string id;
     public int orderIndex;
+    public ManifestSlideContent content;
+    public List<ManifestElement> elements;
+}
+
+[Serializable]
+public class ManifestSlideContent
+{
+    public string background;
+    public string notes;
     public List<ManifestElement> elements;
 }
 
@@ -27,9 +39,25 @@ public class ManifestElement
 
     // text用
     public string text;
+    public float fontSize;
+    public string fontColor;
+    public string textAlign;
+    public string fontFamily;
+    public string fontWeight;
 
     // model / image用
     public ManifestAsset asset;
+
+    // model用
+    public string assetId;
+    public string displayName;
+    public string src;
+
+    // shape用
+    public string shape;
+    public string fillColor;
+    public string strokeColor;
+    public float strokeWidth;
 }
 
 [Serializable]

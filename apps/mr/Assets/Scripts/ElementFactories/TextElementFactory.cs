@@ -3,8 +3,7 @@ using UnityEngine;
 
 public class TextElementFactory : MonoBehaviour
 {
-    [SerializeField] private float defaultFontSize = 1.0f;
-    [SerializeField] private TextAlignmentOptions alignment = TextAlignmentOptions.Center;
+    [SerializeField] private TextAlignmentOptions fallbackAlignment = TextAlignmentOptions.MidlineLeft;
 
     public GameObject Create(ManifestElement element, Transform parent)
     {
@@ -19,12 +18,80 @@ public class TextElementFactory : MonoBehaviour
 
         TextMeshPro textMesh = textObject.AddComponent<TextMeshPro>();
         textMesh.text = element.text;
-        textMesh.fontSize = defaultFontSize;
-        textMesh.alignment = alignment;
-        textMesh.color = Color.black;
+        textMesh.fontSize = 1f;
+        textMesh.alignment = ResolveAlignment(element.textAlign);
+        textMesh.color = ParseColor(element.fontColor, Color.black);
 
-        TransformApplier.Apply(textObject, element.transform);
+        textMesh.enableWordWrapping = true;
+        textMesh.overflowMode = TextOverflowModes.Overflow;
+
+        float textScale = TransformApplier.ApplyTextObject(
+            textObject,
+            element.transform,
+            element.fontSize
+        );
+
+        ApplyTextBoxSize(textMesh, element.transform, textScale);
 
         return textObject;
+    }
+
+    private static void ApplyTextBoxSize(
+        TextMeshPro textMesh,
+        ManifestTransform transform,
+        float textScale
+    )
+    {
+        if (textMesh == null || transform == null)
+        {
+            return;
+        }
+
+        Vector2 boxSizeMeters = TransformApplier.ToUnitySize(transform);
+
+        if (textScale <= 0f)
+        {
+            textScale = 1f;
+        }
+
+        textMesh.rectTransform.sizeDelta = new Vector2(
+            boxSizeMeters.x / textScale,
+            boxSizeMeters.y / textScale
+        );
+    }
+
+    private TextAlignmentOptions ResolveAlignment(string textAlign)
+    {
+        switch (textAlign)
+        {
+            case "left":
+                return TextAlignmentOptions.MidlineLeft;
+
+            case "center":
+                return TextAlignmentOptions.Midline;
+
+            case "right":
+                return TextAlignmentOptions.MidlineRight;
+
+            default:
+                return fallbackAlignment;
+        }
+    }
+
+    private static Color ParseColor(string value, Color fallback)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return fallback;
+        }
+
+        if (value == "transparent")
+        {
+            return Color.clear;
+        }
+
+        return ColorUtility.TryParseHtmlString(value, out Color color)
+            ? color
+            : fallback;
     }
 }

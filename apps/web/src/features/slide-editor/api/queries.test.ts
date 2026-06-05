@@ -8,7 +8,8 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, createPresentation, fetchPresentation, savePresentation } from "./queries";
+import { createPresentation, fetchPresentation, savePresentation } from "./queries";
+import { ApiError } from "./http";
 import { createId, identityTransform, type Slide } from "../domain/presentation";
 
 const BASE = "http://api.test";

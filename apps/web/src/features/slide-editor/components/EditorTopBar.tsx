@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { editorActions, useEditorStore, useHistoryFlags } from "../store";
 import { createId, identityTransform, type SlideElement } from "../domain/presentation";
+import { uploadAsset } from "../api/assets";
 import type { EditorMode } from "../store";
 
 const MODE_LABEL: Record<EditorMode, string> = {
@@ -14,6 +15,8 @@ export function EditorTopBar() {
   const { canUndo, canRedo } = useHistoryFlags();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [sampleMenuOpen, setSampleMenuOpen] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   // 現状サンプル .fbx は同梱しないため、サンプルメニューはアップロード導線のリマインダーとして空配列
   const samples: ReadonlyArray<{ src: string; name: string }> = [];
 
@@ -78,26 +81,37 @@ export function EditorTopBar() {
     fileInputRef.current?.click();
   }
 
-  function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  async function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const url = URL.createObjectURL(file);
-    // MVP: blob URL を src に入れてローカル表示する。backend に永続化する経路は別 PR。
-    // assetId は UUID 必須 (contracts) なので createId() で採番。
-    const el: SlideElement = {
-      id: createId(),
-      type: "model",
-      transform: {
-        position: { x: 360, y: 220, z: 0 },
-        rotation: { x: 0, y: 0, z: 0 },
-        scale: { x: 320, y: 240, z: 1 },
-      },
-      assetId: createId(),
-      displayName: file.name,
-      src: url,
-    };
-    editorActions.addElement(el);
-    e.target.value = "";
+    setUploading(true);
+    setUploadError(null);
+    try {
+      // .fbx はブラウザが MIME を判定できず file.type が空になるため、octet-stream 固定で送る
+      // (backend は filename 末尾が .fbx の octet-stream のみ許可)。
+      const { assetId } = await uploadAsset(file, "application/octet-stream");
+      // src はプレビュー用 blob URL。保存時は剥がされ、サーバ採番の assetId だけが永続化される。
+      const previewUrl = URL.createObjectURL(file);
+      const el: SlideElement = {
+        id: createId(),
+        type: "model",
+        transform: {
+          position: { x: 360, y: 220, z: 0 },
+          rotation: { x: 0, y: 0, z: 0 },
+          scale: { x: 320, y: 240, z: 1 },
+        },
+        assetId,
+        displayName: file.name,
+        src: previewUrl,
+      };
+      editorActions.addElement(el);
+    } catch (err) {
+      // アップロード失敗時は要素を追加しない (存在しない asset を参照すると保存が 400 になるため)。
+      setUploadError(err instanceof Error ? err.message : "アップロードに失敗しました");
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
   }
 
   return (
@@ -157,11 +171,17 @@ export function EditorTopBar() {
           </button>
           <button
             type="button"
-            className="rounded border border-slate-200 px-2 py-1 hover:bg-slate-50"
+            className="rounded border border-slate-200 px-2 py-1 hover:bg-slate-50 disabled:opacity-40"
             onClick={pickModelFile}
+            disabled={uploading}
           >
-            + 3D モデル (.fbx)
+            {uploading ? "アップロード中…" : "+ 3D モデル (.fbx)"}
           </button>
+          {uploadError && (
+            <span className="text-rose-500" role="alert">
+              {uploadError}
+            </span>
+          )}
           <input
             ref={fileInputRef}
             type="file"

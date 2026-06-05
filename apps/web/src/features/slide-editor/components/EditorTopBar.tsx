@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { editorActions, useEditorStore, useHistoryFlags } from "../store";
 import { createId, identityTransform, type SlideElement } from "../domain/presentation";
 import { uploadAsset } from "../api/assets";
+import { useSavePresentationMutation } from "../api/useSavePresentationMutation";
 import type { EditorMode } from "../store";
 
 const MODE_LABEL: Record<EditorMode, string> = {
@@ -10,13 +11,31 @@ const MODE_LABEL: Record<EditorMode, string> = {
 };
 
 export function EditorTopBar() {
-  const title = useEditorStore((s) => s.presentation?.title ?? "");
+  const presentation = useEditorStore((s) => s.presentation);
+  const title = presentation?.title ?? "";
   const mode = useEditorStore((s) => s.mode);
   const { canUndo, canRedo } = useHistoryFlags();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [sampleMenuOpen, setSampleMenuOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const { mutate: save, isPending: isSaving } = useSavePresentationMutation();
+
+  const handleSave = useCallback(() => {
+    if (!presentation) return;
+    save({ id: presentation.id, title: presentation.title, slides: presentation.slides });
+  }, [presentation, save]);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+        e.preventDefault();
+        handleSave();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleSave]);
   // 現状サンプル .fbx は同梱しないため、サンプルメニューはアップロード導線のリマインダーとして空配列
   const samples: ReadonlyArray<{ src: string; name: string }> = [];
 
@@ -249,6 +268,15 @@ export function EditorTopBar() {
             Redo
           </button>
         </div>
+
+        <button
+          type="button"
+          className="rounded bg-slate-800 px-3 py-1 text-xs text-white hover:bg-slate-700 disabled:opacity-40"
+          disabled={!presentation || isSaving}
+          onClick={handleSave}
+        >
+          {isSaving ? "保存中…" : "保存"}
+        </button>
       </div>
     </header>
   );

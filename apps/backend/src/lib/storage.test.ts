@@ -8,27 +8,24 @@ const config = {
   signedUploadUrlTtlSeconds: 3600,
 };
 
-describe("Storage.getPublicUrl (A7 — multilayer guard)", () => {
+// createSignedUrl の StorageKeySchema バリデーション (A7 — multilayer guard)
+// SDK 呼び出し前に throw するため、実際の HTTP 通信なしにテスト可能。
+describe("Storage.createSignedUrl (A7 — multilayer guard)", () => {
   const storage = createSupabaseStorage(config);
 
-  it("constructs a public URL from a valid storageKey", () => {
-    const url = storage.getPublicUrl("assets/11111111-1111-4111-8111-111111111111.fbx");
-    expect(url).toBe(
-      "https://example.supabase.co/storage/v1/object/public/assets/11111111-1111-4111-8111-111111111111.fbx",
-    );
+  it("rejects path traversal (does not let `..` reach the SDK call)", async () => {
+    await expect(storage.createSignedUrl("assets/../etc/passwd")).rejects.toThrow();
   });
 
-  it("rejects path traversal (does not let `..` reach the SDK call)", () => {
-    expect(() => storage.getPublicUrl("assets/../etc/passwd")).toThrow();
+  it("rejects backslash in the key", async () => {
+    await expect(
+      storage.createSignedUrl("assets\\11111111-1111-4111-8111-111111111111.fbx"),
+    ).rejects.toThrow();
   });
 
-  it("rejects backslash in the key", () => {
-    expect(() =>
-      storage.getPublicUrl("assets\\11111111-1111-4111-8111-111111111111.fbx"),
-    ).toThrow();
-  });
-
-  it("rejects uppercase extension", () => {
-    expect(() => storage.getPublicUrl("assets/11111111-1111-4111-8111-111111111111.FBX")).toThrow();
+  it("rejects uppercase extension", async () => {
+    await expect(
+      storage.createSignedUrl("assets/11111111-1111-4111-8111-111111111111.FBX"),
+    ).rejects.toThrow();
   });
 });

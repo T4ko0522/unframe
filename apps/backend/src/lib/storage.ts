@@ -13,7 +13,8 @@ export interface CreateSignedUploadUrlOutput {
 
 export interface Storage {
   createSignedUploadUrl(input: CreateSignedUploadUrlInput): Promise<CreateSignedUploadUrlOutput>;
-  getPublicUrl(storageKey: string): string;
+  /** Private バケット用: 閲覧用 signed URL を生成する */
+  createSignedUrl(storageKey: string): Promise<string>;
 }
 
 export interface SupabaseStorageConfig {
@@ -61,9 +62,16 @@ export function createSupabaseStorage(config: SupabaseStorageConfig): Storage {
       ).toISOString();
       return { uploadUrl: data.signedUrl, expiresAt };
     },
-    getPublicUrl(storageKey) {
-      StorageKeySchema.parse(storageKey);
-      return `${config.supabaseUrl}/storage/v1/object/public/${storageKey}`;
+    async createSignedUrl(storageKey) {
+      const { bucket, path } = splitStorageKey(storageKey);
+      const sdk = getClient();
+      const { data, error } = await sdk.storage
+        .from(bucket)
+        .createSignedUrl(path, config.signedUploadUrlTtlSeconds);
+      if (error || !data) {
+        throw new Error(`Failed to create signed URL: ${error?.message ?? "no data"}`);
+      }
+      return data.signedUrl;
     },
   };
 }

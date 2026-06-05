@@ -79,16 +79,23 @@ export const manifestApp = new OpenAPIHono<AppEnv>().openapi(manifestRoute, asyn
           .from(assets)
           .where(inArray(assets.id, Array.from(allAssetIds)));
 
-  const assetById = new Map<string, ManifestAsset>();
-  for (const a of assetRows) {
-    assetById.set(a.id, {
-      assetId: a.id,
-      url: storage.getPublicUrl(a.storageKey),
-      filename: a.filename,
-      mimeType: a.mimeType,
-      sizeBytes: a.sizeBytes,
-    });
-  }
+  const assetById = new Map<string, ManifestAsset>(
+    await Promise.all(
+      assetRows.map(
+        async (a) =>
+          [
+            a.id,
+            {
+              assetId: a.id,
+              url: await storage.createSignedUrl(a.storageKey),
+              filename: a.filename,
+              mimeType: a.mimeType,
+              sizeBytes: a.sizeBytes,
+            } satisfies ManifestAsset,
+          ] as const,
+      ),
+    ),
+  );
 
   let latestUpdate = presRow.updatedAt;
   const manifestSlides = slideRows.map((s) => {

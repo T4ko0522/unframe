@@ -184,7 +184,9 @@ async function expandSlidesForResponse(
           .from(assets)
           .where(inArray(assets.id, Array.from(allAssetIds)));
   const urlById = new Map<string, string>(
-    assetRows.map((a) => [a.id, storage.getPublicUrl(a.storageKey)]),
+    await Promise.all(
+      assetRows.map(async (a) => [a.id, await storage.createSignedUrl(a.storageKey)] as const),
+    ),
   );
 
   return slideRows.map((s) => ({
@@ -211,7 +213,7 @@ async function expandSlidesForResponse(
   }));
 }
 
-function presentationResponse(
+async function presentationResponse(
   header: PresentationHeaderRow,
   slideList: Array<{ id: string; orderIndex: number; content: SlideContent }>,
   storage: Storage,
@@ -220,7 +222,7 @@ function presentationResponse(
     id: header.id,
     title: header.title,
     thumbnailUrl: header.thumbnailStorageKey
-      ? storage.getPublicUrl(header.thumbnailStorageKey)
+      ? await storage.createSignedUrl(header.thumbnailStorageKey)
       : null,
     slides: slideList,
     createdAt: header.createdAt.toISOString(),
@@ -319,7 +321,7 @@ export const presentationsApp = new OpenAPIHono<AppEnv>()
     if (slideRows.length === 0)
       throw new ApiError("internal_error", `Presentation ${id} has no slides after update`);
     const expanded = await expandSlidesForResponse(db, storage, slideRows);
-    return c.json(presentationResponse(header, expanded, storage), 200);
+    return c.json(await presentationResponse(header, expanded, storage), 200);
   })
   .openapi(getPresentationRoute, async (c) => {
     const { id } = c.req.valid("param");
@@ -331,7 +333,7 @@ export const presentationsApp = new OpenAPIHono<AppEnv>()
     // 並行 PUT (DELETE→INSERT) の中間状態を観測した場合も同じ経路で 404 にする
     if (slideRows.length === 0) throw new ApiError("not_found", `Presentation ${id} not found`);
     const expanded = await expandSlidesForResponse(db, storage, slideRows);
-    return c.json(presentationResponse(header, expanded, storage), 200);
+    return c.json(await presentationResponse(header, expanded, storage), 200);
   })
   .openapi(listPresentationsRoute, async (c) => {
     const db = c.get("db");
@@ -347,12 +349,16 @@ export const presentationsApp = new OpenAPIHono<AppEnv>()
       .from(presentations)
       .leftJoin(assets, eq(assets.id, presentations.thumbnailAssetId))
       .orderBy(desc(presentations.createdAt));
-    const list: PresentationSummary[] = rows.map((r) => ({
-      id: r.id,
-      title: r.title,
-      thumbnailUrl: r.thumbnailStorageKey ? storage.getPublicUrl(r.thumbnailStorageKey) : null,
-      createdAt: r.createdAt.toISOString(),
-      updatedAt: r.updatedAt.toISOString(),
-    }));
+    const list: PresentationSummary[] = await Promise.all(
+      rows.map(async (r) => ({
+        id: r.id,
+        title: r.title,
+        thumbnailUrl: r.thumbnailStorageKey
+          ? await storage.createSignedUrl(r.thumbnailStorageKey)
+          : null,
+        createdAt: r.createdAt.toISOString(),
+        updatedAt: r.updatedAt.toISOString(),
+      })),
+    );
     return c.json({ presentations: list }, 200);
   });

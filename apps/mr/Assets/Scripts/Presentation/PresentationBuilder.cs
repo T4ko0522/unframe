@@ -4,9 +4,6 @@ using UnityEngine;
 public class PresentationBuilder : MonoBehaviour
 {
     private const string PlaneAnchorName = "anker";
-    private const float SlideWidthPx = 1920f;
-    private const float SlideHeightPx = 1080f;
-    private const float PixelsToMeters = 0.001f;
 
     [SerializeField] private TextElementFactory textElementFactory;
     [SerializeField] private ImageElementFactory imageElementFactory;
@@ -14,7 +11,7 @@ public class PresentationBuilder : MonoBehaviour
     [SerializeField] private SlideController slideController;
     [SerializeField] private float backgroundPanelBackOffset = 0.01f;
     [SerializeField] private Vector3 defaultBackgroundPanelPosition = new Vector3(0f, 1f, 1.2f);
-    [SerializeField] private Vector3 defaultBackgroundPanelScale = new Vector3(1.8f, 1.1f, 1f);
+    [SerializeField] private Vector3 defaultBackgroundPanelScale = new Vector3(1.92f, 1.08f, 1f);
 
     private BuiltPresentation currentBuiltPresentation;
     private ManifestResponse currentManifest;
@@ -55,6 +52,8 @@ public class PresentationBuilder : MonoBehaviour
 
         string presentationId = ResolvePresentationId(manifest);
         GameObject presentationRoot = new GameObject($"Presentation_{presentationId}");
+        presentationRoot.transform.localPosition = new Vector3(0f, 1.5f, 1f);
+
 
         BuiltPresentation built = new BuiltPresentation
         {
@@ -88,8 +87,10 @@ public class PresentationBuilder : MonoBehaviour
                 continue;
             }
 
-            foreach (ManifestElement element in elements)
+            for (int i = 0; i < elements.Count; i++)
             {
+                ManifestElement element = elements[i];
+
                 bool isPlaneElement = IsPlaneElement(element);
                 bool isBackgroundPanelElement = element == backgroundPanelElement;
                 ManifestElement buildElement = CreateBuildElement(element);
@@ -98,19 +99,20 @@ public class PresentationBuilder : MonoBehaviour
                     manifest,
                     slide,
                     buildElement,
-                    isPlaneElement ? planeAnchor.transform : slideRoot.transform
+                    slideRoot.transform,
+                    i
                 );
 
                 if (createdObject == null)
                 {
                     continue;
                 }
-
+            /*
                 if (isPlaneElement)
                 {
                     ApplyPlaneElementTransform(createdObject, buildElement, planeAnchorPosition, isBackgroundPanelElement);
                 }
-
+            */
                 if (isBackgroundPanelElement)
                 {
                     builtSlide.backgroundPanel = createdObject;
@@ -126,9 +128,9 @@ public class PresentationBuilder : MonoBehaviour
             {
                 builtSlide.backgroundPanel = CreateDefaultBackgroundPanel(
                     slide,
-                    planeAnchor.transform,
-                    backgroundPanelPosition,
-                    planeAnchorPosition
+                    slideRoot.transform,
+                    Vector3.zero,
+                    Vector3.zero
                 );
             }
 
@@ -157,39 +159,22 @@ public class PresentationBuilder : MonoBehaviour
         ManifestResponse manifest,
         ManifestSlide slide,
         ManifestElement element,
-        Transform slideParent
+        Transform slideParent,
+        int elementOrder = 0
     )
     {
         switch (element.type)
         {
             case "text":
-                if (textElementFactory == null)
-                {
-                    Debug.LogError($"PresentationBuilder: textElementFactory is not assigned for element: {element.id}");
-                    return null;
-                }
-
-                return textElementFactory.Create(element, slideParent);
+                return textElementFactory.Create(element, slideParent, elementOrder);
 
             case "image":
             case "background":
             case "shape":
-                if (imageElementFactory == null)
-                {
-                    Debug.LogError($"PresentationBuilder: imageElementFactory is not assigned for element: {element.id}");
-                    return null;
-                }
-
-                return imageElementFactory.Create(element, slideParent);
+                return imageElementFactory.Create(element, slideParent, elementOrder);
 
             case "model":
-                if (modelElementFactory == null)
-                {
-                    Debug.LogError($"PresentationBuilder: modelElementFactory is not assigned for element: {element.id}");
-                    return null;
-                }
-
-                return modelElementFactory.Create(element, slideParent);
+                return modelElementFactory.Create(element, slideParent, elementOrder);
 
             default:
                 Debug.LogWarning($"Unknown element type: {element.type}");
@@ -239,18 +224,11 @@ public class PresentationBuilder : MonoBehaviour
     {
         if (backgroundPanelElement?.transform != null)
         {
-            return ToUnityCenterPosition(backgroundPanelElement.transform);
+            return TransformApplier.ToUnityCenterPosition(backgroundPanelElement.transform);
         }
 
-        ManifestElement firstPlaneElement = FindFirstPlaneElement(slide);
-        if (firstPlaneElement?.transform != null)
-        {
-            Vector3 firstPlaneElementPosition = ToUnityCenterPosition(firstPlaneElement.transform);
-            firstPlaneElementPosition.z += backgroundPanelBackOffset;
-            return firstPlaneElementPosition;
-        }
-
-        return defaultBackgroundPanelPosition;
+        // background要素がない場合でも、スライド面の中心はUnity原点にする
+        return Vector3.zero;
     }
 
     private ManifestElement FindFirstPlaneElement(ManifestSlide slide)
@@ -283,8 +261,20 @@ public class PresentationBuilder : MonoBehaviour
         {
             type = element.type,
             id = element.id,
-            transform = CreateBuildTransform(element.transform),
+            transform = element.transform,
+
             text = element.text,
+            fontSize = element.fontSize,
+            fontColor = element.fontColor,
+            textAlign = element.textAlign,
+            fontFamily = element.fontFamily,
+            fontWeight = element.fontWeight,
+
+            shape = element.shape,
+            fillColor = element.fillColor,
+            strokeColor = element.strokeColor,
+            strokeWidth = element.strokeWidth,
+
             asset = element.asset,
             assetId = element.assetId,
             displayName = element.displayName,
@@ -292,24 +282,6 @@ public class PresentationBuilder : MonoBehaviour
         };
     }
 
-    private ManifestTransform CreateBuildTransform(ManifestTransform sourceTransform)
-    {
-        if (sourceTransform == null)
-        {
-            return null;
-        }
-
-        return new ManifestTransform
-        {
-            position = sourceTransform.position != null
-                ? ToManifestVector3(ToUnityCenterPosition(sourceTransform))
-                : null,
-            rotation = sourceTransform.rotation,
-            scale = sourceTransform.scale != null
-                ? ToManifestVector3(ToUnityScale(sourceTransform.scale))
-                : null
-        };
-    }
 
     private Vector3 ResolvePlaneAnchorPosition(Vector3 backgroundPanelPosition)
     {
@@ -320,6 +292,7 @@ public class PresentationBuilder : MonoBehaviour
         );
     }
 
+    /*
     private void ApplyPlaneElementTransform(
         GameObject createdObject,
         ManifestElement element,
@@ -348,12 +321,15 @@ public class PresentationBuilder : MonoBehaviour
                 TransformApplier.Apply(createdObject, planeTransform);
                 break;
         }
-    }
+        }
+        */
 
+
+    /*
     private ManifestTransform CreatePlaneElementTransform(
-        ManifestTransform sourceTransform,
-        Vector3 planeAnchorPosition,
-        bool isBackgroundPanelElement
+    ManifestTransform sourceTransform,
+    Vector3 planeAnchorPosition,
+    bool isBackgroundPanelElement
     )
     {
         Vector3 sourcePosition = sourceTransform?.position != null
@@ -373,25 +349,40 @@ public class PresentationBuilder : MonoBehaviour
             scale = sourceTransform?.scale ?? ToManifestVector3(Vector3.one)
         };
     }
+    */
 
     private GameObject CreateDefaultBackgroundPanel(
         ManifestSlide slide,
-        Transform planeAnchor,
+        Transform parent,
         Vector3 backgroundPanelPosition,
         Vector3 planeAnchorPosition
     )
     {
         GameObject backgroundPanel = GameObject.CreatePrimitive(PrimitiveType.Quad);
         backgroundPanel.name = $"BackgroundPanel_{slide.id}";
-        backgroundPanel.transform.SetParent(planeAnchor, false);
+        backgroundPanel.transform.SetParent(parent, false);
+
+        // スライド中央をUnity原点に固定
         backgroundPanel.transform.localPosition = new Vector3(
-            backgroundPanelPosition.x - planeAnchorPosition.x,
-            backgroundPanelPosition.y - planeAnchorPosition.y,
+            0f,
+            0f,
             backgroundPanelBackOffset
         );
+
         backgroundPanel.transform.localRotation = Quaternion.identity;
-        backgroundPanel.transform.localScale = defaultBackgroundPanelScale;
-        SetSolidColor(backgroundPanel, Color.white);
+
+        // 1920px x 1080px を TransformApplier と同じ変換で背景サイズにする
+        backgroundPanel.transform.localScale = new Vector3(
+            TransformApplier.SlideWidthPx * TransformApplier.MeterPerPixel,
+            TransformApplier.SlideHeightPx * TransformApplier.MeterPerPixel,
+            1f
+        );
+
+        Renderer renderer = backgroundPanel.GetComponent<Renderer>();
+        if (renderer != null)
+        {
+            renderer.material = PresentationPlaneMaterialFactory.CreateBackground(Color.white);
+        }
 
         return backgroundPanel;
     }
@@ -417,49 +408,6 @@ public class PresentationBuilder : MonoBehaviour
         return new Vector3(vector.x, vector.y, vector.z);
     }
 
-    private static Vector3 ToUnityCenterPosition(ManifestTransform transform)
-    {
-        if (transform?.position == null)
-        {
-            return Vector3.zero;
-        }
-
-        ManifestVector3 centerPosition = ToCenterPosition(transform);
-        return ToUnityPosition(centerPosition);
-    }
-
-    private static ManifestVector3 ToCenterPosition(ManifestTransform transform)
-    {
-        if (transform.scale == null)
-        {
-            return transform.position;
-        }
-
-        return new ManifestVector3
-        {
-            x = transform.position.x + transform.scale.x * 0.5f,
-            y = transform.position.y + transform.scale.y * 0.5f,
-            z = transform.position.z
-        };
-    }
-
-    private static Vector3 ToUnityPosition(ManifestVector3 position)
-    {
-        return new Vector3(
-            (position.x - SlideWidthPx * 0.5f) * PixelsToMeters,
-            (SlideHeightPx * 0.5f - position.y) * PixelsToMeters,
-            position.z * PixelsToMeters
-        );
-    }
-
-    private static Vector3 ToUnityScale(ManifestVector3 scale)
-    {
-        return new Vector3(
-            scale.x * PixelsToMeters,
-            scale.y * PixelsToMeters,
-            scale.z * PixelsToMeters
-        );
-    }
 
     private static ManifestVector3 ToManifestVector3(Vector3 vector)
     {

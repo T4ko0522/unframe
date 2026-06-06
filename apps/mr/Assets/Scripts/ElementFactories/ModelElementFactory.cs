@@ -22,7 +22,7 @@ public class ModelElementFactory : MonoBehaviour
         RegexOptions.IgnoreCase | RegexOptions.Compiled
     );
 
-    public GameObject Create(ManifestElement element, Transform parent)
+    public GameObject Create(ManifestElement element, Transform parent, int elementOrder = 0)
     {
         if (element == null)
         {
@@ -44,7 +44,7 @@ public class ModelElementFactory : MonoBehaviour
             modelObject.transform.SetParent(parent, false);
         }
 
-        TransformApplier.ApplyModelContainer(modelObject, element.transform);
+        TransformApplier.ApplyModelContainer(modelObject, element.transform, elementOrder);
 
         if (hasRemoteModel)
         {
@@ -153,11 +153,10 @@ public class ModelElementFactory : MonoBehaviour
         {
             string error = $"{request.responseCode} / {request.error}";
             remoteAsset.MarkFailed(error);
-            Debug.LogError($"ModelElementFactory: failed to download FBX: {asset.url}");
-            Debug.LogError(error);
             yield break;
         }
 
+        ExtractEmbeddedPngTextures(assetPath, fullPath);
         yield return DownloadReferencedTextures(asset.url, assetPath, fullPath);
         ImportFbxAsset(assetPath);
 
@@ -180,7 +179,12 @@ public class ModelElementFactory : MonoBehaviour
         loadedObject.transform.localPosition = Vector3.zero;
         loadedObject.transform.localRotation = Quaternion.identity;
         loadedObject.transform.localScale = Vector3.one;
+
+        AssignTexturesFromModelDirectory(loadedObject, assetPath);
+
         EnsureRenderableMaterials(loadedObject);
+
+        FitLoadedModelToManifestBounds(loadedObject, element.transform);
 
         remoteAsset.MarkLoaded(assetPath);
 #else
@@ -259,60 +263,370 @@ public class ModelElementFactory : MonoBehaviour
     }
 
 #if UNITY_EDITOR
-    private IEnumerator DownloadReferencedTextures(string modelUrl, string modelAssetPath, string modelFullPath)
+private IEnumerator DownloadReferencedTextures(string modelUrl, string modelAssetPath, string modelFullPath)
+{
+    HashSet<string> textureReferences = FindReferencedTexturePaths(modelFullPath);
+
+    if (textureReferences.Count == 0)
     {
-        HashSet<string> textureReferences = FindReferencedTexturePaths(modelFullPath);
-        if (textureReferences.Count == 0)
+        yield break;
+    }
+
+    string fullDirectory = Path.GetDirectoryName(modelFullPath);
+    string assetDirectory = Path.GetDirectoryName(modelAssetPath)?.Replace("\\", "/");
+
+    if (string.IsNullOrEmpty(fullDirectory) || string.IsNullOrEmpty(assetDirectory))
+    {
+        Debug.LogWarning(
+            $"ModelElementFactory: invalid texture directory. fullDirectory={fullDirectory}, assetDirectory={assetDirectory}"
+        );
+        yield break;
+    }
+
+    foreach (string textureReference in textureReferences)
+    {
+        string fileName = Path.GetFileName(textureReference.Replace("\\", "/"));
+        if (string.IsNullOrEmpty(fileName))
         {
-            yield break;
+            continue;
+        }
+
+        string textureAssetPath = $"{assetDirectory}/{fileName}";
+        string textureFullPath = Path.Combine(fullDirectory, fileName);
+        string textureUrl = ResolveRelativeAssetUrl(modelUrl, textureReference);
+
+
+        if (File.Exists(textureFullPath))
+        {
+            Debug.Log($"ModelElementFactory: texture already exists: {textureAssetPath}");
+            AssetDatabase.ImportAsset(textureAssetPath, ImportAssetOptions.ForceUpdate);
+            continue;
+        }
+
+        using UnityWebRequest request = UnityWebRequest.Get(textureUrl);
+        request.downloadHandler = new DownloadHandlerFile(textureFullPath);
+        request.timeout = modelRequestTimeoutSeconds;
+
+        yield return request.SendWebRequest();
+
+        if (request.result != UnityWebRequest.Result.Success)
+        {
+            if (File.Exists(textureFullPath))
+            {
+                File.Delete(textureFullPath);
+            }
+
+            Debug.LogWarning(
+                $"ModelElementFactory: failed to download referenced texture: {textureUrl} / {request.responseCode} / {request.error}"
+            );
+            continue;
+        }
+
+
+        AssetDatabase.ImportAsset(textureAssetPath, ImportAssetOptions.ForceUpdate);
+    }
+}
+
+
+    private static void ExtractEmbeddedPngTextures(string modelAssetPath, string modelFullPath)
+    {
+        if (string.IsNullOrEmpty(modelAssetPath) || string.IsNullOrEmpty(modelFullPath))
+        {
+            return;
+        }
+
+        if (!File.Exists(modelFullPath))
+        {
+            Debug.LogWarning($"ModelElementFactory: FBX file not found for embedded texture extraction: {modelFullPath}");
+            return;
         }
 
         string fullDirectory = Path.GetDirectoryName(modelFullPath);
         string assetDirectory = Path.GetDirectoryName(modelAssetPath)?.Replace("\\", "/");
+
         if (string.IsNullOrEmpty(fullDirectory) || string.IsNullOrEmpty(assetDirectory))
         {
-            yield break;
+            Debug.LogWarning(
+                $"ModelElementFactory: invalid embedded texture directory. fullDirectory={fullDirectory}, assetDirectory={assetDirectory}"
+            );
+            return;
         }
 
-        foreach (string textureReference in textureReferences)
+        byte[] fbxBytes = File.ReadAllBytes(modelFullPath);
+
+        List<string> textureNames = FindReferencedTextureFileNames(fbxBytes);
+        if (textureNames.Count == 0)
         {
-            string fileName = Path.GetFileName(textureReference.Replace("\\", "/"));
+            Debug.LogWarning("ModelElementFactory: no referenced texture names found in FBX");
+            return;
+        }
+
+        List<byte[]> embeddedPngs = ExtractPngByteArrays(fbxBytes);
+        Debug.Log($"ModelElementFactory: embedded PNG count={embeddedPngs.Count}");
+
+        if (embeddedPngs.Count == 0)
+        {
+            Debug.LogWarning("ModelElementFactory: no embedded PNG data found in FBX");
+            return;
+        }
+
+        int count = Mathf.Min(textureNames.Count, embeddedPngs.Count);
+
+        for (int i = 0; i < count; i++)
+        {
+            string fileName = Path.GetFileName(textureNames[i].Replace("\\", "/"));
+            if (string.IsNullOrEmpty(fileName))
+            {
+                fileName = $"{i}.png";
+            }
+
+            if (!fileName.EndsWith(".png", System.StringComparison.OrdinalIgnoreCase))
+            {
+                fileName = $"{Path.GetFileNameWithoutExtension(fileName)}.png";
+            }
+
+            string textureFullPath = Path.Combine(fullDirectory, fileName);
+            string textureAssetPath = $"{assetDirectory}/{fileName}";
+
+            File.WriteAllBytes(textureFullPath, embeddedPngs[i]);
+
+            Debug.Log($"ModelElementFactory: extracted embedded PNG: {textureAssetPath}");
+
+            AssetDatabase.ImportAsset(textureAssetPath, ImportAssetOptions.ForceUpdate);
+        }
+    }
+
+    private static List<string> FindReferencedTextureFileNames(byte[] fbxBytes)
+    {
+        List<string> names = new List<string>();
+
+        string text = Encoding.UTF8.GetString(fbxBytes);
+        MatchCollection matches = ReferencedTextureRegex.Matches(text);
+
+        foreach (Match match in matches)
+        {
+            string value = match.Value.Trim();
+            string fileName = Path.GetFileName(value.Replace("\\", "/"));
+
             if (string.IsNullOrEmpty(fileName))
             {
                 continue;
             }
 
-            string textureAssetPath = $"{assetDirectory}/{fileName}";
-            string textureFullPath = Path.Combine(fullDirectory, fileName);
-            if (File.Exists(textureFullPath))
+            if (!names.Contains(fileName))
             {
-                AssetDatabase.ImportAsset(textureAssetPath, ImportAssetOptions.ForceUpdate);
+                names.Add(fileName);
+            }
+        }
+
+        return names;
+    }
+
+    private static List<byte[]> ExtractPngByteArrays(byte[] bytes)
+    {
+        List<byte[]> pngs = new List<byte[]>();
+
+        byte[] pngSignature = new byte[]
+        {
+            0x89, 0x50, 0x4E, 0x47,
+            0x0D, 0x0A, 0x1A, 0x0A
+        };
+
+        int searchStart = 0;
+
+        while (true)
+        {
+            int pngStart = IndexOf(bytes, pngSignature, searchStart);
+            if (pngStart < 0)
+            {
+                break;
+            }
+
+            int pngEnd = FindPngEnd(bytes, pngStart);
+            if (pngEnd < 0)
+            {
+                break;
+            }
+
+            int length = pngEnd - pngStart;
+            byte[] pngBytes = new byte[length];
+            System.Buffer.BlockCopy(bytes, pngStart, pngBytes, 0, length);
+
+            pngs.Add(pngBytes);
+
+            searchStart = pngEnd;
+        }
+
+        return pngs;
+    }
+
+    private static int FindPngEnd(byte[] bytes, int pngStart)
+    {
+        int position = pngStart + 8;
+
+        while (position + 8 <= bytes.Length)
+        {
+            int chunkLength = ReadBigEndianInt(bytes, position);
+            position += 4;
+
+            if (position + 4 > bytes.Length)
+            {
+                return -1;
+            }
+
+            string chunkType = Encoding.ASCII.GetString(bytes, position, 4);
+            position += 4;
+
+            int chunkDataAndCrcLength = chunkLength + 4;
+
+            if (position + chunkDataAndCrcLength > bytes.Length)
+            {
+                return -1;
+            }
+
+            position += chunkDataAndCrcLength;
+
+            if (chunkType == "IEND")
+            {
+                return position;
+            }
+        }
+
+        return -1;
+    }
+
+    private static int ReadBigEndianInt(byte[] bytes, int offset)
+    {
+        return
+            (bytes[offset] << 24) |
+            (bytes[offset + 1] << 16) |
+            (bytes[offset + 2] << 8) |
+            bytes[offset + 3];
+    }
+
+    private static int IndexOf(byte[] source, byte[] pattern, int startIndex)
+    {
+        for (int i = startIndex; i <= source.Length - pattern.Length; i++)
+        {
+            bool found = true;
+
+            for (int j = 0; j < pattern.Length; j++)
+            {
+                if (source[i + j] != pattern[j])
+                {
+                    found = false;
+                    break;
+                }
+            }
+
+            if (found)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static void AssignTexturesFromModelDirectory(GameObject root, string modelAssetPath)
+    {
+        if (root == null || string.IsNullOrEmpty(modelAssetPath))
+        {
+            return;
+        }
+
+        string assetDirectory = Path.GetDirectoryName(modelAssetPath)?.Replace("\\", "/");
+        if (string.IsNullOrEmpty(assetDirectory))
+        {
+            return;
+        }
+
+        string[] textureGuids = AssetDatabase.FindAssets("t:Texture2D", new[] { assetDirectory });
+        if (textureGuids == null || textureGuids.Length == 0)
+        {
+            Debug.LogWarning($"ModelElementFactory: no Texture2D assets found in {assetDirectory}");
+            return;
+        }
+
+        Texture2D texture = null;
+        string selectedTexturePath = null;
+
+        foreach (string guid in textureGuids)
+        {
+            string texturePath = AssetDatabase.GUIDToAssetPath(guid);
+            Texture2D candidate = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+            if (candidate == null)
+            {
                 continue;
             }
 
-            string textureUrl = ResolveRelativeAssetUrl(modelUrl, textureReference);
-            using UnityWebRequest request = UnityWebRequest.Get(textureUrl);
-            request.downloadHandler = new DownloadHandlerFile(textureFullPath);
-            request.timeout = modelRequestTimeoutSeconds;
+            texture = candidate;
+            selectedTexturePath = texturePath;
+            break;
+        }
 
-            yield return request.SendWebRequest();
+        if (texture == null)
+        {
+            return;
+        }
 
-            if (request.result != UnityWebRequest.Result.Success)
+        Debug.Log($"ModelElementFactory: assigning texture {selectedTexturePath} to {root.name}");
+
+        Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
+        foreach (Renderer renderer in renderers)
+        {
+            if (renderer == null)
             {
-                if (File.Exists(textureFullPath))
+                continue;
+            }
+
+            Material[] materials = renderer.sharedMaterials;
+            if (materials == null)
+            {
+                continue;
+            }
+
+            bool changed = false;
+
+            for (int i = 0; i < materials.Length; i++)
+            {
+                Material material = materials[i];
+
+                if (material == null)
                 {
-                    File.Delete(textureFullPath);
+                    continue;
                 }
 
-                Debug.LogWarning(
-                    $"ModelElementFactory: failed to download referenced texture: {textureUrl} / {request.responseCode} / {request.error}"
-                );
-                continue;
+                if (material.HasProperty("_BaseMap"))
+                {
+                    material.SetTexture("_BaseMap", texture);
+                    changed = true;
+                }
+
+                if (material.HasProperty("_MainTex"))
+                {
+                    material.SetTexture("_MainTex", texture);
+                    changed = true;
+                }
+
+                if (material.HasProperty("_BaseColor"))
+                {
+                    material.SetColor("_BaseColor", Color.white);
+                }
+
+                if (material.HasProperty("_Color"))
+                {
+                    material.SetColor("_Color", Color.white);
+                }
             }
 
-            AssetDatabase.ImportAsset(textureAssetPath, ImportAssetOptions.ForceUpdate);
+            if (changed)
+            {
+                renderer.sharedMaterials = materials;
+            }
         }
     }
+
 
     private static void ImportFbxAsset(string assetPath)
     {
@@ -390,25 +704,7 @@ public class ModelElementFactory : MonoBehaviour
 
     private static void ApplyModelContainerTransform(GameObject obj, ManifestTransform transform)
     {
-        if (obj == null || transform == null)
-        {
-            return;
-        }
-
-        ManifestVector3 position = transform.position;
-        if (position != null)
-        {
-            obj.transform.localPosition = new Vector3(position.x, position.y, position.z);
-        }
-
-        ManifestVector3 rotation = transform.rotation;
-        if (rotation != null)
-        {
-            obj.transform.localEulerAngles = new Vector3(rotation.x, rotation.y, rotation.z);
-        }
-
-        float uniformScale = ResolveUniformModelScale(transform.scale);
-        obj.transform.localScale = new Vector3(uniformScale, uniformScale, uniformScale);
+        TransformApplier.ApplyModelContainer(obj, transform);
     }
 
     private static float ResolveUniformModelScale(ManifestVector3 scale)
@@ -516,5 +812,101 @@ public class ModelElementFactory : MonoBehaviour
 
             return hash.ToString("x8");
         }
+    }
+
+    private static void FitLoadedModelToManifestBounds(
+        GameObject loadedObject,
+        ManifestTransform transform
+    )
+    {
+        if (loadedObject == null || transform == null)
+        {
+            return;
+        }
+
+        Bounds bounds;
+        if (!TryGetRenderableBounds(loadedObject, out bounds))
+        {
+            return;
+        }
+
+        Vector2 targetSize = TransformApplier.ToUnitySize(transform);
+
+        float targetWidth = targetSize.x;
+        float targetHeight = targetSize.y;
+
+        if (targetWidth <= 0f && targetHeight <= 0f)
+        {
+            return;
+        }
+
+        Vector3 currentSize = bounds.size;
+
+        float scaleByWidth = currentSize.x > 0f && targetWidth > 0f
+            ? targetWidth / currentSize.x
+            : float.PositiveInfinity;
+
+        float scaleByHeight = currentSize.y > 0f && targetHeight > 0f
+            ? targetHeight / currentSize.y
+            : float.PositiveInfinity;
+
+        float fitScale = Mathf.Min(scaleByWidth, scaleByHeight);
+
+        if (float.IsInfinity(fitScale) || fitScale <= 0f)
+        {
+            return;
+        }
+
+        loadedObject.transform.localScale *= fitScale;
+
+        // scale変更後にboundsを取り直す
+        if (!TryGetRenderableBounds(loadedObject, out Bounds scaledBounds))
+        {
+            return;
+        }
+
+        // world bounds の中心を親コンテナの位置へ寄せる
+        Vector3 parentWorldCenter = loadedObject.transform.parent != null
+            ? loadedObject.transform.parent.position
+            : Vector3.zero;
+
+        Vector3 offsetWorld = parentWorldCenter - scaledBounds.center;
+
+        if (loadedObject.transform.parent != null)
+        {
+            loadedObject.transform.localPosition += loadedObject.transform.parent.InverseTransformVector(offsetWorld);
+        }
+        else
+        {
+            loadedObject.transform.position += offsetWorld;
+        }
+    }
+
+    private static bool TryGetRenderableBounds(GameObject root, out Bounds bounds)
+    {
+        Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
+
+        bool hasBounds = false;
+        bounds = new Bounds(root.transform.position, Vector3.zero);
+
+        foreach (Renderer renderer in renderers)
+        {
+            if (renderer == null)
+            {
+                continue;
+            }
+
+            if (!hasBounds)
+            {
+                bounds = renderer.bounds;
+                hasBounds = true;
+            }
+            else
+            {
+                bounds.Encapsulate(renderer.bounds);
+            }
+        }
+
+        return hasBounds;
     }
 }

@@ -2,8 +2,8 @@ using UnityEngine;
 
 public static class TransformApplier
 {
-    public const float SlideWidthPx = 1920f;
-    public const float SlideHeightPx = 1080f;
+    public const float SlideWidthPx = 1280f;
+    public const float SlideHeightPx = 720f;
 
     // 1920px x 1080px を 1.92m x 1.08m として扱う
     public const float MeterPerPixel = 0.001f;
@@ -14,7 +14,13 @@ public static class TransformApplier
     // 実機確認済み: textの見た目は fontSize / 100 がちょうどよい
     public const float TextScaleDivisor = 100f;
 
-    public static Vector3 ToUnityCenterPosition(ManifestTransform transform)
+    // 同じz値の要素同士が重ならないようにする微小オフセット
+    public const float ElementOrderDepthOffset = 0.00001f;
+
+    public static Vector3 ToUnityCenterPosition(
+        ManifestTransform transform,
+        int elementOrder = 0
+    )
     {
         if (transform == null)
         {
@@ -31,7 +37,7 @@ public static class TransformApplier
         float widthPx = scale != null ? scale.x : 0f;
         float heightPx = scale != null ? scale.y : 0f;
 
-        // JSONのpositionは左上なので、Unity配置用に中心へ変換
+        // JSONのpositionは左上座標なので、Unity配置用に中心座標へ変換
         float centerX = px + widthPx / 2f;
         float centerY = py + heightPx / 2f;
 
@@ -39,9 +45,10 @@ public static class TransformApplier
         float x = (centerX - SlideWidthPx / 2f) * MeterPerPixel;
         float y = (SlideHeightPx / 2f - centerY) * MeterPerPixel;
 
-        // zが大きいものほど手前にしたい想定。
-        // 逆に見える場合は - を + に変える。
+        // zが大きいほど手前、かつ配列の後ろの要素ほど少し手前にする。
+        // 見た目が逆なら、この2行の - を + に反転する。
         float z = -pz * LayoutDepthPerUnit;
+        z -= elementOrder * ElementOrderDepthOffset;
 
         return new Vector3(x, y, z);
     }
@@ -93,14 +100,18 @@ public static class TransformApplier
         );
     }
 
-    public static void ApplyFlatPlane(GameObject obj, ManifestTransform transform)
+    public static void ApplyFlatPlane(
+        GameObject obj,
+        ManifestTransform transform,
+        int elementOrder = 0
+    )
     {
         if (obj == null || transform == null)
         {
             return;
         }
 
-        obj.transform.localPosition = ToUnityCenterPosition(transform);
+        obj.transform.localPosition = ToUnityCenterPosition(transform, elementOrder);
         obj.transform.localEulerAngles = ToFlatEulerAngles(transform);
 
         Vector2 size = ToUnitySize(transform);
@@ -110,7 +121,8 @@ public static class TransformApplier
     public static float ApplyTextObject(
         GameObject obj,
         ManifestTransform transform,
-        float fontSizePx
+        float fontSizePx,
+        int elementOrder = 0
     )
     {
         if (obj == null || transform == null)
@@ -118,7 +130,7 @@ public static class TransformApplier
             return 1f;
         }
 
-        obj.transform.localPosition = ToUnityCenterPosition(transform);
+        obj.transform.localPosition = ToUnityCenterPosition(transform, elementOrder);
         obj.transform.localEulerAngles = ToFlatEulerAngles(transform);
 
         float textScale = Mathf.Max(fontSizePx / TextScaleDivisor, 0.001f);
@@ -127,25 +139,21 @@ public static class TransformApplier
         return textScale;
     }
 
-    public static void ApplyModelContainer(GameObject obj, ManifestTransform transform)
+    public static void ApplyModelContainer(
+        GameObject obj,
+        ManifestTransform transform,
+        int elementOrder = 0
+    )
     {
         if (obj == null || transform == null)
         {
             return;
         }
 
-        obj.transform.localPosition = ToUnityCenterPosition(transform);
+        obj.transform.localPosition = ToUnityCenterPosition(transform, elementOrder);
         obj.transform.localEulerAngles = ToModelEulerAngles(transform);
 
-        Vector2 targetSize = ToUnitySize(transform);
-
-        // まずはJSON上の表示枠の大きい方に合わせる
-        float uniformScale = Mathf.Max(targetSize.x, targetSize.y);
-        if (uniformScale <= 0f)
-        {
-            uniformScale = 1f;
-        }
-
-        obj.transform.localScale = Vector3.one * uniformScale;
+        // モデルの実サイズ調整は、ロード後のchild側でRenderer.boundsを見て行う。
+        obj.transform.localScale = Vector3.one;
     }
 }

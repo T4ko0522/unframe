@@ -3,24 +3,29 @@ using UnityEngine;
 
 public class TextElementFactory : MonoBehaviour
 {
+    [SerializeField] private float fallbackFontSize = 28f;
+    [SerializeField] private string fallbackFontColor = "#1f2937";
+    [SerializeField] private string fallbackTextAlign = "left";
     [SerializeField] private TextAlignmentOptions fallbackAlignment = TextAlignmentOptions.MidlineLeft;
 
-    public GameObject Create(ManifestElement element, Transform parent)
+    public GameObject Create(ManifestElement element, Transform parent, int elementOrder = 0)
     {
         if (element == null)
         {
-            Debug.LogError("TextElementFactory: element is null");
             return null;
         }
 
         GameObject textObject = new GameObject($"Text_{element.id}");
         textObject.transform.SetParent(parent, false);
 
+        float fontSizePx = ResolveFontSize(element);
+        string fontColor = ResolveFontColor(element);
+        string textAlign = ResolveTextAlign(element);
         TextMeshPro textMesh = textObject.AddComponent<TextMeshPro>();
         textMesh.text = element.text;
         textMesh.fontSize = 1f;
-        textMesh.alignment = ResolveAlignment(element.textAlign);
-        textMesh.color = ParseColor(element.fontColor, Color.black);
+        textMesh.alignment = ResolveAlignment(textAlign);
+        textMesh.color = ParseColor(fontColor, Color.black);
 
         textMesh.enableWordWrapping = true;
         textMesh.overflowMode = TextOverflowModes.Overflow;
@@ -28,12 +33,34 @@ public class TextElementFactory : MonoBehaviour
         float textScale = TransformApplier.ApplyTextObject(
             textObject,
             element.transform,
-            element.fontSize
+            fontSizePx,
+            elementOrder
         );
 
         ApplyTextBoxSize(textMesh, element.transform, textScale);
 
         return textObject;
+    }
+
+    private float ResolveFontSize(ManifestElement element)
+    {
+        return element.fontSize > 0f
+            ? element.fontSize
+            : fallbackFontSize;
+    }
+
+    private string ResolveFontColor(ManifestElement element)
+    {
+        return !string.IsNullOrEmpty(element.fontColor)
+            ? element.fontColor
+            : fallbackFontColor;
+    }
+
+    private string ResolveTextAlign(ManifestElement element)
+    {
+        return !string.IsNullOrEmpty(element.textAlign)
+            ? element.textAlign
+            : fallbackTextAlign;
     }
 
     private static void ApplyTextBoxSize(

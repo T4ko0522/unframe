@@ -7,17 +7,12 @@ public class ImageElementFactory : MonoBehaviour
     [SerializeField] private float defaultWidth = 1.6f;
     [SerializeField] private float defaultHeight = 0.9f;
 
-    public GameObject Create(ManifestElement element, Transform parent)
+    public GameObject Create(ManifestElement element, Transform parent, int elementOrder = 0)
     {
-        if (element == null)
-        {
-            Debug.LogError("ImageElementFactory: element is null");
-            return null;
-        }
 
         if (element.type == "shape")
         {
-            return CreateShape(element, parent);
+            return CreateShape(element, parent, elementOrder);
         }
 
         GameObject imageObject = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -27,7 +22,7 @@ public class ImageElementFactory : MonoBehaviour
         imageObject.transform.localScale = new Vector3(defaultWidth, defaultHeight, 1f);
         SetSolidColor(imageObject, Color.white);
 
-        TransformApplier.ApplyFlatPlane(imageObject, element.transform);
+        TransformApplier.ApplyFlatPlane(imageObject, element.transform, elementOrder);
 
         if (element.asset != null && !string.IsNullOrEmpty(element.asset.url))
         {
@@ -41,7 +36,11 @@ public class ImageElementFactory : MonoBehaviour
         return imageObject;
     }
 
-    private GameObject CreateShape(ManifestElement element, Transform parent)
+    private GameObject CreateShape(
+        ManifestElement element,
+        Transform parent,
+        int elementOrder
+    )
     {
         if (!string.IsNullOrEmpty(element.shape) && element.shape != "rectangle")
         {
@@ -53,8 +52,7 @@ public class ImageElementFactory : MonoBehaviour
         shapeObject.transform.SetParent(parent, false);
 
         SetSolidColor(shapeObject, ParseColor(element.fillColor, Color.white));
-        TransformApplier.ApplyFlatPlane(shapeObject, element.transform);
-
+        TransformApplier.ApplyFlatPlane(shapeObject, element.transform, elementOrder);
         return shapeObject;
     }
 
@@ -93,11 +91,6 @@ public class ImageElementFactory : MonoBehaviour
     private void SetSolidColor(GameObject target, Color color)
     {
         Renderer renderer = target.GetComponent<Renderer>();
-        if (renderer == null)
-        {
-            Debug.LogError("ImageElementFactory: Renderer not found");
-            return;
-        }
 
         Material material = PresentationPlaneMaterialFactory.CreateSolid(color);
         if (material == null)

@@ -2103,9 +2103,9 @@ GameObject:
   - component: {fileID: 768940402}
   - component: {fileID: 768940407}
   - component: {fileID: 768940408}
-  - component: {fileID: 768940404}
   - component: {fileID: 768940405}
   - component: {fileID: 768940409}
+  - component: {fileID: 768940410}
   m_Layer: 0
   m_Name: testObject
   m_TagString: Untagged
@@ -2140,8 +2140,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 54ae8476e40e8492997a3f323f3ffd8d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TextElementFactory
-  defaultFontSize: 1
-  alignment: 514
+  fallbackFontSize: 28
+  fallbackFontColor: '#1f2937'
+  fallbackTextAlign: left
+  fallbackAlignment: 4097
 --- !u!114 &768940403
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2161,20 +2163,6 @@ MonoBehaviour:
   backgroundPanelBackOffset: 0.01
   defaultBackgroundPanelPosition: {x: 0, y: 1, z: 1.2}
   defaultBackgroundPanelScale: {x: 1.8, y: 1.1, z: 1}
---- !u!114 &768940404
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 768940399}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4393cac5654464ec58539309d2301170, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalManifestTester
-  manifestJsonFile: {fileID: 4900000, guid: 8b07bdc4524564b11b16990dff6337e2, type: 3}
-  presentationBuilder: {fileID: 768940403}
 --- !u!114 &768940405
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2214,6 +2202,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelElementFactory
   localTestModelPrefab: {fileID: 2908490333506851192, guid: c25abe97f6a3845ce85eee2f4aaf9489, type: 3}
+  modelRequestTimeoutSeconds: 30
+  editorFbxCacheDirectory: Assets/Generated/RemoteModels
+  fallbackModelMaterialColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!114 &768940409
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2228,6 +2219,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SlideInputTester
   slideController: {fileID: 768940405}
   triggerPressThreshold: 0.1
+--- !u!114 &768940410
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 768940399}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14d654366fe9046d398fe080690fe242, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ManifestFetcher
+  baseUrl: https://unframe-backend-preview.unframe-dev.workers.dev
+  presentationId: 9217e692-f470-4e0b-82fe-2ff57cfc79c4
+  presentationBuilder: {fileID: 768940403}
 --- !u!1 &773190229
 GameObject:
   m_ObjectHideFlags: 0
